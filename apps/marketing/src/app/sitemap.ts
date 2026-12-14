@@ -8,7 +8,7 @@ export const dynamic = "force-static";
 
 const PAGES = [
   "/", "/products/", "/how-a-day-runs-itself/", "/solutions/", "/pricing/",
-  "/case-studies/wccg-1045-fm/", "/tour/", "/platform/", "/download/", "/developers/",
+  "/case-studies/wccg-1045-fm/", "/overview/", "/tour/", "/platform/", "/download/", "/developers/",
   "/documentation/", "/support/", "/changelog/", "/product-sheet/", "/about/",
   "/security/", "/contact/",
 ];

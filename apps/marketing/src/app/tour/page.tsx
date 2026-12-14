@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   openGraph: { title, description, type: "website", url: `${SITE_URL}/tour` },
 };
 
-/** kept so links to /tour still land somewhere; the model is now the home page */
+/** kept so links to /tour still land somewhere; the model is also the home page (owner 2026-12-14: "my graphical homepage please keep") */
 export default function TourPage() {
   return <StationTour />;
 }

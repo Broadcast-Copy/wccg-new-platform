@@ -58,6 +58,7 @@ export const FOOTER_GROUPS = [
       { href: "/download/", label: "Download" },
       { href: "/changelog/", label: "Changelog" },
       { href: "/product-sheet/", label: "Product sheet" },
+      { href: "/overview/", label: "Overview" },
       { href: "/tour/", label: "Station tour" },
       { href: "/developers/", label: "Developers" },
       { href: "/support/", label: "Support" },
