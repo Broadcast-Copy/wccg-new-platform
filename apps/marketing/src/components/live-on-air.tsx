@@ -38,7 +38,12 @@ function isFresh(iso: string): boolean {
 
 /** DJB metadata writes "Title fArtist" for featured cuts — soften for display. */
 function clean(text: string | null): string {
-  return (text ?? "").replace(/\s+f([A-Z])/g, " ft. $1").trim();
+  // the now-playing feed sometimes stores HTML entities ("The O&apos;Jays"); React prints text as it is, so decode the common ones here
+  const entities: Record<string, string> = { amp: "&", apos: "'", quot: '"', lt: "<", gt: ">", "#39": "'", "#039": "'" };
+  return (text ?? "")
+    .replace(/&(amp|apos|quot|lt|gt|#0?39);/g, (_, k: string) => entities[k] ?? "")
+    .replace(/\s+f([A-Z])/g, " ft. $1")
+    .trim();
 }
 
 export function LiveOnAir() {
