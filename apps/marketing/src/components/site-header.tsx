@@ -16,11 +16,12 @@ import { parseHint } from "@/lib/signed-in-hint";
  * for the home page, where the model fills the viewport under the bar.
  *
  * The menu is the owner's (2026-09-27): Download, Developers, Documentation,
+ * (2026-12-14: Products leads and Pricing sits before Support, see lib/nav.ts)
  * Support, [Join the waitlist], then Log in - or, when the platform says this
  * browser is signed in, a profile circle that opens the platform. From 1024 px
  * every item sits in the bar; below that a Menu button opens a panel with the
  * same items (a disclosure: Escape, a link, or a tap outside closes it).
- * No Tour entry - the tour is the home page, which the wordmark links to. The
+ * No Tour entry - the tour is /tour/, linked from the home page and footer. The
  * changelog is in the footer.
  */
 export function SiteHeader({ sticky = true }: { sticky?: boolean }) {
@@ -43,7 +44,7 @@ export function SiteHeader({ sticky = true }: { sticky?: boolean }) {
           </span>
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-6 text-sm lg:flex">
+        <nav aria-label="Main" className="hidden items-center gap-5 text-sm lg:flex xl:gap-6">
           {NAV_LINKS.map((l) => {
             const current = samePath(pathname, l.href);
             return (

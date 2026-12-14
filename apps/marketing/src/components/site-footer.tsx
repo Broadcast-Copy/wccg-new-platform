@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Wordmark } from "@/components/wordmark";
-import { FOOTER_LINKS, NAV_LINKS, WAITLIST_HREF } from "@/lib/nav";
+import { FOOTER_GROUPS, WAITLIST_HREF } from "@/lib/nav";
 import { FLAGSHIP_URL } from "@/lib/site";
 
 /**
@@ -16,8 +16,8 @@ export function SiteFooter({ className = "" }: { className?: string }) {
   return (
     <footer className={`border-t border-line bg-ink ${className}`}>
       <div className="mx-auto max-w-6xl px-5 py-10">
-        <div className="flex flex-col gap-8 md:flex-row md:justify-between">
-          <div className="max-w-xs">
+        <div className="flex flex-col gap-10 lg:flex-row lg:justify-between">
+          <div className="max-w-xs flex-none">
             <Wordmark px={2} className="text-fg" />
             <p className="mt-3 text-sm leading-relaxed text-dim">
               The operating system for modern radio. Pricing on request.
@@ -30,25 +30,24 @@ export function SiteFooter({ className = "" }: { className?: string }) {
             </Link>
           </div>
 
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 text-sm sm:gap-x-16">
-            <ul>
-              {NAV_LINKS.map((l) => (
-                <li key={l.href}>
-                  <Link href={l.href} className={link}>
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <ul>
-              {FOOTER_LINKS.map((l) => (
-                <li key={l.href}>
-                  <Link href={l.href} className={link}>
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          <nav
+            aria-label="Footer"
+            className="grid grid-cols-2 gap-x-8 gap-y-6 text-sm sm:grid-cols-4 sm:gap-x-10"
+          >
+            {FOOTER_GROUPS.map((g) => (
+              <div key={g.title}>
+                <p className="text-xs font-semibold tracking-[0.16em] text-fg uppercase">{g.title}</p>
+                <ul className="mt-1">
+                  {g.links.map((l) => (
+                    <li key={l.href + l.label}>
+                      <Link href={l.href} className={link}>
+                        {l.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </nav>
         </div>
 

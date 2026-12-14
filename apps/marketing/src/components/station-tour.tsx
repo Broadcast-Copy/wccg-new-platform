@@ -45,7 +45,7 @@ export function StationTour({ whatsNew = false }: { whatsNew?: boolean }) {
   );
 }
 
-function WhatsNew() {
+export function WhatsNew() {
   return (
     <div className="flex-none border-b border-line bg-surface">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 text-sm sm:px-5">
@@ -77,7 +77,7 @@ function TourStrip() {
   return (
     <div className="flex-none border-b border-line bg-surface">
       <div className="mx-auto flex min-h-11 max-w-6xl items-center justify-between gap-4 px-4 text-sm sm:px-5">
-        <span className="truncate text-dim">See the software itself — real screens, no mock-ups.</span>
+        <span className="truncate text-dim">Walk the station room by room. The real screens are on the Products pages.</span>
         <TourDialog />
       </div>
     </div>

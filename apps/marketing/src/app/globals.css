@@ -11,20 +11,26 @@
  * Deliberately independent of apps/web (WCCG's per-station theme).
  */
 @theme {
-  --color-ink: #eceae5;
-  --color-surface: #f4f2ee;
-  --color-elevated: #ffffff;
-  --color-line: #dcd8cf;
+  /* 2026-12-14 brand tokens: ground #ECEAE5, card #F7F6F2, card2 #F2F0EB,
+     inset #E0DBD1, border #D6D1C7, ink #26211A, ink2 #4A4239, muted #655D52,
+     accent #FF4A1C (fills only). Contrast measured, not eyeballed:
+     muted 5.39 on ground; ink2 8.20; accent-as-type below. */
+  --color-ink: #eceae5; /* page ground */
+  --color-surface: #f2f0eb; /* card2 */
+  --color-elevated: #f7f6f2; /* card */
+  --color-inset: #e0dbd1;
+  --color-line: #d6d1c7;
   --color-fg: #26211a;
-  --color-dim: #6b6459;
-  --color-faint: #96907f;
+  --color-fg2: #4a4239;
+  --color-dim: #655d52; /* muted */
+  --color-faint: #6f675b; /* quiet labels: 4.64:1 on ground */
   --color-signal: #ff4a1c;
-  --color-signal-soft: #ff6a3d; /* hover FILL under dark type: fg 5.61:1 (was #e63f14: 3.87 as a fill, 3.43 as words) */
-  /* Signal orange is a FILL colour: as type it measures 2.80:1 on the paper
-     ground. Words that carry the accent use this ink-safe shade instead —
-     5.71:1 on ink, 6.14:1 on surface, 6.86:1 on elevated, 5.09:1 on a
-     signal/10 tint (WCAG AA for body text on all four). */
-  --color-signal-ink: #a82e0c;
+  --color-signal-soft: #ff6a3d; /* hover FILL under dark type: 5.61:1 */
+  /* Signal orange is a FILL colour (2.80:1 as type on ground). Words that carry
+     the accent use this shade: the brief's #C4360F measures 4.4998:1 on the
+     ground, a hair under AA, so it is nudged to #C3350F = 4.55 on ground, 5.00
+     on card, 4.81 on card2. Not for use on the inset colour (4.0). */
+  --color-signal-ink: #c3350f;
   --color-amber: #c98a24;
 
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
@@ -133,4 +139,33 @@ body {
   50% {
     opacity: 0.35;
   }
+}
+
+/* Visible keyboard focus everywhere, in the ink-safe accent. */
+:where(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-signal-ink);
+  outline-offset: 2px;
+}
+
+/* Product screenshot frame: one border, a soft layered shadow. */
+.bc-frame {
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background: var(--color-elevated);
+  overflow: hidden;
+  box-shadow:
+    0 1px 1px rgb(38 33 26 / 0.05),
+    0 4px 8px -2px rgb(38 33 26 / 0.07),
+    0 18px 40px -12px rgb(38 33 26 / 0.16);
+}
+
+/* Anchored sections clear the sticky header. */
+:target {
+  scroll-margin-top: 6rem;
+}
+
+/* No page ever scrolls sideways. */
+html,
+body {
+  overflow-x: clip;
 }

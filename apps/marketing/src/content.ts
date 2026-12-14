@@ -35,8 +35,13 @@ type Stat = { readonly value: string; readonly label: string };
 /*  Proof — real numbers from the live flagship, WCCG 104.5 FM.        */
 /* ------------------------------------------------------------------ */
 
+/** When the four numbers below were counted. Shown beside them on every page. */
+export const STATS_AS_OF = "2026-07-27";
+/** The same date, written for people. Keep the two in step. */
+export const STATS_AS_OF_LABEL = "July 27, 2026";
+
 export const STATS = [
-  // counted off the flagship's live database, 2026-07-27
+  // counted off the flagship's live database, 2026-07-27 (STATS_AS_OF)
   { value: "27", label: "shows programmed" },
   { value: "44", label: "on-air hosts" },
   { value: "217K+", label: "loyalty events" },
@@ -159,6 +164,17 @@ export const WHATS_NEW = {
 /*  under /documentation/<slug>/ were removed 2026-09-27; .htaccess    */
 /*  301s their old addresses to /documentation/.)                      */
 /* ------------------------------------------------------------------ */
+
+/**
+ * ONE switch for the public documentation (owner, 2026-12-14: "user
+ * documentation on the marketing pages"). true = /documentation/ is a public
+ * hub with a Getting started guide and an overview guide per product area
+ * (content-docs.ts), each ending in a link to the full members-only guide.
+ * false = today's locked page again (the sign-in panel and the topic list
+ * above), and the guide routes are not exported at all. The member guides stay
+ * behind sign-in either way (owner decision 2026-09-27).
+ */
+export const PUBLIC_DOCS_ENABLED = true;
 
 /** The member documentation on the control plane (sign-in required). */
 export const MEMBER_DOCS_URL = `${PLATFORM_URL}/docs`;
