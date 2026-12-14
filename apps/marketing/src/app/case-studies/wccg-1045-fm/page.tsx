@@ -42,8 +42,8 @@ export default function Page() {
         </p>
       </section>
 
-      <section className="mt-14 grid gap-10 lg:grid-cols-2">
-        <div>
+      <section className="mt-14">
+        <div className="max-w-2xl">
           <h2 className="text-2xl font-semibold tracking-tight">What runs there</h2>
           <ul className="mt-5 space-y-3 text-base leading-relaxed text-dim">
             {CASE_STUDY.runs.map((r) => (
@@ -60,7 +60,9 @@ export default function Page() {
             .
           </p>
         </div>
-        <Shot id="log-validation-gate" />
+        <div className="mt-10">
+          <Shot id="log-validation-gate" phoneCover />
+        </div>
       </section>
 
       <section className="mt-16">

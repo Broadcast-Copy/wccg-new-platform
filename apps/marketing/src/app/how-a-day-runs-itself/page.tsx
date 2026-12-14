@@ -37,9 +37,12 @@ export default function Page() {
         ))}
       </ol>
 
-      <section className="mt-12 grid items-start gap-10 lg:grid-cols-2">
-        <Shot id="log-validation-gate" />
-        <Shot id="readiness-ready" />
+      <section className="mt-12 space-y-10">
+        <Shot id="log-validation-gate" phoneCover />
+        <div className="flex flex-wrap items-start gap-x-8 gap-y-8">
+          <Shot id="readiness-ready" grow />
+          <Shot id="readiness-checked" grow />
+        </div>
       </section>
 
       <section className="mt-16 max-w-2xl">

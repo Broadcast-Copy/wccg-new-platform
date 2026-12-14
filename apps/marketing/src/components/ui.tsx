@@ -31,7 +31,7 @@ export function Band({
       id={id}
       className={`scroll-mt-20 ${tone === "card" ? "border-y border-line bg-surface" : ""}`}
     >
-      <div className="mx-auto max-w-6xl px-5 py-14 sm:py-20">
+      <div className="mx-auto max-w-6xl px-5 py-10 sm:py-14">
         <div className="max-w-2xl">
           {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
           <h2 className="mt-3 text-[1.75rem] leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
@@ -41,7 +41,7 @@ export function Band({
             <p className="mt-4 text-base leading-relaxed text-dim text-pretty sm:text-lg">{lede}</p>
           ) : null}
         </div>
-        {children ? <div className="mt-10 sm:mt-12">{children}</div> : null}
+        {children ? <div className="mt-8 sm:mt-10">{children}</div> : null}
       </div>
     </section>
   );

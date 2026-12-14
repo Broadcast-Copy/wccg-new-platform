@@ -34,7 +34,7 @@ export default function Page() {
 
       {/* ------------------------------------------------------- hero */}
       <section className="relative overflow-hidden">
-        <div className="mx-auto max-w-6xl px-5 pt-12 pb-12 sm:pt-16 sm:pb-16">
+        <div className="mx-auto max-w-6xl px-5 pt-10 pb-10 sm:pt-14 sm:pb-12">
           <div className="max-w-3xl">
             <Eyebrow>Native software for licensed radio stations</Eyebrow>
             <h1 className="mt-4 text-[2.4rem] leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">
@@ -61,34 +61,26 @@ export default function Page() {
             <LiveOnAir />
           </div>
 
-          {/* the product, above the fold: one large frame, two smaller ones that
-              overlap it from 1024 px up and drop away on phones */}
-          <p className="mt-12 text-xs text-dim">
-            Real screens of the Production app, from the software as it runs. Private details removed.
-          </p>
-          <div className="relative mt-4 lg:pb-32">
-            <div className="lg:w-[86%]">
-              <Shot id="readiness-ready" caption={false} priority sizes="(min-width: 1024px) 990px, calc(100vw - 40px)" />
+          {/* the product, above the fold: ONE legible crop (the verdict and the week), a second small crop overlapping it */}
+          <div className="mt-10 lg:mt-12">
+            <Shot id="readiness-ready" caption={false} priority phoneCover />
+            <div className="mt-4 lg:relative lg:z-10 lg:-mt-14 lg:ml-auto lg:w-[56%] lg:max-w-[630px]">
+              <Shot id="readiness-checked" caption={false} className="max-sm:hidden" />
             </div>
-            <div className="absolute right-0 bottom-0 hidden w-[44%] lg:block">
-              <Shot id="traffic-orders" caption={false} sizes="500px" />
-            </div>
-            <div className="absolute bottom-[-1rem] left-[4%] hidden w-[34%] lg:block">
-              <Shot id="clocks-week-paint" caption={false} sizes="380px" />
-            </div>
+            <p className="mt-4 text-xs text-dim">
+              Real screens of the Production app (Format Readiness), cropped from the running software. Private details removed.
+            </p>
           </div>
         </div>
       </section>
 
       {/* ----------------------------------------------------- proof */}
       <section className="border-y border-line bg-surface">
-        <div className="mx-auto max-w-6xl px-5 py-10">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-            <p className="text-xs tracking-[0.2em] text-dim uppercase">
-              On air at WCCG 104.5 FM · Fayetteville, NC
-            </p>
-            <p className="text-xs text-dim">Counted {STATS_AS_OF_LABEL}. One station so far.</p>
-          </div>
+        <div className="mx-auto max-w-6xl px-5 py-8">
+          <p className="text-xs tracking-[0.2em] text-dim uppercase">
+            On air at WCCG 104.5 FM · Fayetteville, NC
+            <span className="tracking-normal normal-case"> — counted {STATS_AS_OF_LABEL}. One station so far.</span>
+          </p>
           <dl className="mt-6 grid grid-cols-2 gap-6 sm:grid-cols-4">
             {STATS.map((stat) => (
               <div key={stat.label}>
@@ -110,16 +102,19 @@ export default function Page() {
         title="Most days, nobody touches the log."
         lede="Between the evening and the next morning the suite builds the day, checks it, publishes it, hands it to the player, and tells the owner if it could not."
       >
-        <ol className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-6">
+        <ol className="grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
           {DAY_STEPS.map((s) => (
             <li key={s.n} className="border-t-2 border-fg pt-4">
-              <span className="font-mono text-xs text-signal-ink">{s.n}</span>
-              <h3 className="mt-2 font-semibold">{s.h}</h3>
-              <p className="mt-1 text-xs text-dim">{s.when}</p>
+              <div className="flex items-baseline gap-3">
+                <span className="font-mono text-xs text-signal-ink">{s.n}</span>
+                <h3 className="font-semibold">{s.h}</h3>
+                <span className="text-xs text-dim">{s.when}</span>
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-dim">{s.short}</p>
             </li>
           ))}
         </ol>
-        <div className="mt-8">
+        <div className="mt-6">
           <TextLink href="/how-a-day-runs-itself/">Read what each step does</TextLink>
         </div>
       </Band>
@@ -132,30 +127,30 @@ export default function Page() {
         title="Four pieces, one system."
         lede="Each runs as a native Windows program, installs from one download, and is a client of services on your own network."
       >
-        <div className="grid gap-8 sm:grid-cols-2">
+        <div className="grid gap-6 sm:grid-cols-2">
           {PRODUCTS.map((p) => {
             const shot = SHOTS[p.cardShot];
             return (
               <Link
                 key={p.slug}
                 href={`/products/${p.slug}/`}
-                className="group block rounded-2xl border border-line bg-elevated p-4 transition hover:border-dim/40 sm:p-5"
+                className="group block flex h-full flex-col rounded-2xl border border-line bg-elevated p-4 transition hover:border-dim/40 sm:p-5"
               >
-                <div className="bc-frame">
+                <div className="bc-frame aspect-[16/10]">
                   {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
                   <img
                     src={shotSrc(shot, true)}
-                    width={800}
-                    height={shot.h800}
+                    width={shot.w}
+                    height={shot.h}
                     alt={shot.alt}
                     loading="lazy"
                     decoding="async"
-                    className="block h-auto w-full"
+                    className="block h-full w-full object-cover object-left-top"
                   />
                 </div>
-                <h3 className="mt-5 text-lg font-semibold group-hover:underline">{p.name}</h3>
+                <h3 className="mt-4 text-lg font-semibold group-hover:underline">{p.name}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-dim">{p.tagline}</p>
-                <span className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-signal-ink">
+                <span className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-2 text-sm font-semibold text-signal-ink">
                   See the screens <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                 </span>
               </Link>
@@ -226,7 +221,7 @@ export default function Page() {
 
       {/* --------------------------------------------------------- tour */}
       <section className="border-y border-line bg-surface">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-10 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-xl">
             <h2 className="text-xl font-semibold tracking-tight">Walk the station, room by room.</h2>
             <p className="mt-2 text-sm leading-relaxed text-dim">
@@ -242,11 +237,11 @@ export default function Page() {
       </section>
 
       {/* ---------------------------------------------------------- faq */}
-      <section id="faq" className="mx-auto max-w-3xl px-5 py-14 sm:py-20">
+      <section id="faq" className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
         <h2 className="text-[1.75rem] font-semibold tracking-tight sm:text-4xl">Questions we get from GMs.</h2>
-        <dl className="mt-10 space-y-8">
+        <dl className="mt-8 space-y-6">
           {FAQS.map((faq) => (
-            <div key={faq.q} className="border-t border-line pt-6">
+            <div key={faq.q} className="border-t border-line pt-5">
               <dt className="font-medium">{faq.q}</dt>
               <dd className="mt-2 text-sm leading-relaxed text-dim">{faq.a}</dd>
             </div>
@@ -256,7 +251,7 @@ export default function Page() {
 
       {/* ----------------------------------------------------------- cta */}
       <section className="border-t border-line bg-fg text-ink">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-14 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-xl">
             <h2 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
               Put your station on Broadcast Copy.

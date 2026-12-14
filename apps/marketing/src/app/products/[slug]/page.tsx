@@ -34,6 +34,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const p = productBySlug((await params).slug);
   if (!p) notFound();
 
+  // the hero already shows its screen; a row never repeats it
+  const items = p.does.map((d) => ({ ...d, shots: (d.shots ?? []).filter((s) => s !== p.hero) }));
+  const rows = items.filter((d) => d.shots.length > 0);
+  const plain = items.filter((d) => d.shots.length === 0);
+
   return (
     <PageShell
       wide
@@ -48,41 +53,57 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       title={p.title}
       lede={p.lede}
     >
-      <Shot id={p.shots[0] ?? p.cardShot} caption="short" priority sizes="(min-width: 1152px) 1100px, calc(100vw - 40px)" />
+      <Shot id={p.hero} caption="short" priority phoneCover />
+      <p className="mt-3 text-xs text-dim">Real screens, test data, private details removed. Tap an image for the whole window where one is shown.</p>
 
-      <section aria-labelledby="does" className="mt-16">
-        <h2 id="does" className="text-sm font-semibold tracking-[0.14em] uppercase">
-          What it does
-        </h2>
-        <dl className="mt-6 grid gap-x-10 gap-y-7 sm:grid-cols-2">
-          {p.does.map((d) => (
-            <div key={d.h} className="border-t border-line pt-4">
-              <dt className="font-semibold">{d.h}</dt>
-              <dd className="mt-1.5 text-sm leading-relaxed text-dim">{d.b}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      <div className="mt-14 sm:mt-20">
+        {rows.map((d, i) => (
+          <section key={d.h} className="border-t border-line py-10 first:border-t-0 first:pt-0 sm:py-14">
+            {d.shots.length === 1 ? (
+              <div
+                className={`grid items-center gap-6 lg:gap-12 ${i % 2 === 0 ? "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" : "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"}`}
+              >
+                <div className={i % 2 === 1 ? "lg:order-2" : ""}>
+                  <h2 className="text-2xl font-semibold tracking-tight text-balance">{d.h}</h2>
+                  <p className="mt-3 text-base leading-relaxed text-dim">{d.b}</p>
+                </div>
+                <div className={i % 2 === 1 ? "lg:order-1" : ""}>
+                  <Shot id={d.shots[0]!} caption="short" phoneCover />
+                </div>
+              </div>
+            ) : (
+              <div>
+                <h2 className="text-2xl font-semibold tracking-tight text-balance">{d.h}</h2>
+                <p className="mt-3 max-w-2xl text-base leading-relaxed text-dim">{d.b}</p>
+                <div className="mt-8 flex flex-wrap items-start gap-x-8 gap-y-8">
+                  {d.shots.map((id) => (
+                    <Shot key={id} id={id} grow />
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
 
-      {p.shots.length > 1 ? (
-        <section aria-labelledby="screens" className="mt-16">
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h2 id="screens" className="text-sm font-semibold tracking-[0.14em] uppercase">
-              On the real screens
-            </h2>
-            <span className="hidden h-px flex-1 bg-line sm:block" />
-            <span className="text-xs text-dim">test data; private details removed</span>
-          </div>
-          <div className="mt-6 grid gap-x-8 gap-y-10 md:grid-cols-2">
-            {p.shots.slice(1).map((id) => (
-              <Shot key={id} id={id} />
+      {plain.length > 0 ? (
+        <section aria-labelledby="also" className="mt-6">
+          <h2 id="also" className="text-sm font-semibold tracking-[0.14em] uppercase">
+            Also
+          </h2>
+          <dl className="mt-6 grid gap-x-10 gap-y-7 sm:grid-cols-2">
+            {plain.map((d) => (
+              <div key={d.h} className="border-t border-line pt-4">
+                <dt className="font-semibold">{d.h}</dt>
+                <dd className="mt-1.5 text-sm leading-relaxed text-dim">{d.b}</dd>
+              </div>
             ))}
-          </div>
-          {p.note ? <p className="mt-8 max-w-3xl text-sm leading-relaxed text-dim">{p.note}</p> : null}
+          </dl>
         </section>
       ) : null}
+      {p.note ? <p className="mt-8 max-w-3xl text-sm leading-relaxed text-dim">{p.note}</p> : null}
 
-      <section className="mt-16 grid gap-10 md:grid-cols-2">
+      <section className="mt-14 grid gap-10 md:grid-cols-2">
         <div className="border-t border-line pt-4">
           <h2 className="text-sm font-semibold tracking-[0.14em] uppercase">Who uses it</h2>
           <ul className="mt-4 space-y-2 text-sm text-dim">

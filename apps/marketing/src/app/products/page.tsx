@@ -32,15 +32,17 @@ export default function ProductsPage() {
           return (
             <article
               key={p.slug}
-              className="grid items-center gap-6 border-t border-line pt-10 lg:grid-cols-2 lg:gap-12"
+              className={`grid items-center gap-6 border-t border-line pt-10 lg:gap-12 ${i % 2 === 1 ? "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" : "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"}`}
             >
               <div className={i % 2 === 1 ? "lg:order-2" : ""}>
-                <Link href={`/products/${p.slug}/`} className="bc-frame block">
+                <Link href={`/products/${p.slug}/`} className="bc-frame block" style={{ maxWidth: shot.w }}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
                   <img
                     src={shotSrc(shot, true)}
-                    width={800}
-                    height={shot.h800}
+                    srcSet={shot.small ? `${shotSrc(shot, true)} 800w, ${shotSrc(shot)} ${shot.w}w` : undefined}
+                    sizes="(min-width: 1024px) 700px, calc(100vw - 40px)"
+                    width={shot.w}
+                    height={shot.h}
                     alt={shot.alt}
                     loading={i === 0 ? "eager" : "lazy"}
                     decoding="async"

@@ -20,8 +20,10 @@ export type Product = {
   readonly tagline: string;
   readonly title: string;
   readonly lede: string;
-  readonly does: readonly { readonly h: string; readonly b: string }[];
-  readonly shots: readonly ShotId[];
+  /** items with `shots` become alternating text/image rows; the rest sit in a compact grid */
+  readonly does: readonly { readonly h: string; readonly b: string; readonly shots?: readonly ShotId[] }[];
+  /** the large image under the heading */
+  readonly hero: ShotId;
   readonly who: readonly string[];
   readonly fits: string;
   readonly note?: string;
@@ -34,16 +36,19 @@ export const PRODUCTS: readonly Product[] = [
     name: "AirSuite On-Air",
     tagline: "The playout: three decks, the program log, hotkeys and live copy in one window.",
     cardShot: "deck-strip",
+    hero: "deck-strip",
     title: "Playout that runs beside your current automation until you trust it.",
     lede: "AirSuite On-Air is the on-air player. It plays the log the Production app publishes, hands one song to the next on the audio clock, and keeps a muted shadow mode so it can run next to the system you have now.",
     does: [
       {
         h: "Three decks and a program log",
         b: "The log shows air time projected from what is actually playing, not only what was scheduled. The next transition is already armed on the player's own clock, so a dropped message or a closed window cannot make it late.",
+        shots: ["deck-strip"],
       },
       {
         h: "Sample-accurate segues",
         b: "Hand-overs are scheduled on the audio clock rather than on a timer, and voice tracks carry a copy of both records' own audio at their ends so the player can cut rather than fade.",
+        shots: ["vt-editor"],
       },
       {
         h: "Hotkeys, imaging and live copy",
@@ -58,7 +63,6 @@ export const PRODUCTS: readonly Product[] = [
         b: "On-Air runs beside your current automation, silent, until you trust it. Nothing reaches air until you switch it on, one piece at a time.",
       },
     ],
-    shots: ["deck-strip", "vt-editor", "log-validation-gate"],
     who: ["Board operators and jocks", "Program directors", "Engineers who commission the air chain"],
     fits: "On-Air pulls each published day from the Production app's library service and promotes it for future days only; it never rewrites today. Voice tracks come from the VT editor, spots from the traffic desk, and the plant's status shows in Studio Control and the Manager.",
     note: "The screens on this page are the Production app's On-Air and VT sections, which read the player. They are real captures with private details blurred or removed.",
@@ -67,44 +71,41 @@ export const PRODUCTS: readonly Product[] = [
     slug: "production",
     name: "Production",
     tagline: "The daily log, clocks, library, rotation and PD insights, as one native Windows app.",
-    cardShot: "readiness-ready",
+    cardShot: "clocks-hour-sheet",
+    hero: "readiness-ready",
     title: "The back half of the station: clocks, the library and tomorrow's log.",
     lede: "Production is the program director's app. Clocks and dayparts are built by rule, tomorrow's log is generated from them every evening, and nothing publishes until a validation gate passes. Every page has its own guide.",
     does: [
       {
         h: "Clocks and the week grid",
         b: "A clock is an hour as positions: kind, category or cut, timing. The week grid assigns a clock to any hour of any day, with staged changes held until the PD saves them and the fill checked against 60:00.",
+        shots: ["clocks-hour-sheet", "clocks-week-paint"],
       },
       {
         h: "Tomorrow's log, built and gated",
         b: "Built every evening from the clocks, music rules and that day's traffic file, then checked hour by hour: structure, hours, hard times, restrictions, silence, traffic and network. It publishes as a numbered revision with its SHA-256, or it does not publish.",
+        shots: ["log-validation-gate"],
       },
       {
         h: "Format Readiness",
         b: "Looks at the whole coming week and says which days will build and which would be refused, and why, before the evening arrives.",
+        shots: ["readiness-ready", "readiness-checked"],
       },
       {
         h: "A log editor that re-checks every change",
         b: "Insert, move, replace, copy an hour, set a hard time. Buttons take two presses: the first says exactly what will happen. Every saved edit is re-validated and recorded against the signed-in profile with its reason.",
+        shots: ["log-change-record"],
       },
       {
         h: "Library, rotation and holds",
         b: "Music rules, rotation and separation, rotating pools, bans that need the PD's priority, and holds that stay held until a person releases them with a written reason.",
+        shots: ["holds-guide"],
       },
       {
         h: "Promotions, imaging and voice tracking",
         b: "A promotions calendar checked against the year's dates and exported to Word, an imaging calendar with an order-by date per occasion, an optional AI script writer whose drafts are advisory, and a VT editor.",
+        shots: ["promotions-calendar", "imaging-calendar"],
       },
-    ],
-    shots: [
-      "readiness-ready",
-      "clocks-hour-sheet",
-      "clocks-week-paint",
-      "log-validation-gate",
-      "log-change-record",
-      "holds-guide",
-      "promotions-calendar",
-      "imaging-calendar",
     ],
     who: ["Program directors and music directors", "Production and imaging staff", "Station owners who want the log to just happen"],
     fits: "Production is a client of the library service, which owns the format database. It feeds On-Air with published days, takes booked spots from the traffic desk, and shows its status in Studio Control and the Manager.",
@@ -114,20 +115,24 @@ export const PRODUCTS: readonly Product[] = [
     name: "Traffic desk",
     tagline: "Orders, copy, avails, as-run, make-goods and invoicing, beside your current system.",
     cardShot: "traffic-orders",
+    hero: "traffic-orders",
     title: "A traffic desk that runs beside yours until the numbers agree.",
     lede: "The traffic section covers a traffic department's working day, from orders to invoices. It starts beside your current traffic system. The one step that writes spots into the air log stays off until you switch it on.",
     does: [
       {
         h: "Avails from the clocks",
         b: "The stop sets the programming clocks declare, hour by hour: units, sold, free and over. Selling against the real clock, not a spreadsheet copy of it.",
+        shots: ["traffic-avails"],
       },
       {
         h: "Orders, planned and booked with a conflict review",
         b: "Orders are written against a rate card version, planned as a dry run first, then booked. Overselling and separation breaches are refused by default, and overriding takes a planner's extra rights.",
+        shots: ["traffic-orders"],
       },
       {
         h: "Compared line by line",
         b: "Each week is staged and compared with what your existing traffic system produced for the same week. A parity tracker measures your own written criteria, so retiring the old system rests on numbers.",
+        shots: ["traffic-staged-week"],
       },
       {
         h: "Copy, as-run and make-goods",
@@ -138,7 +143,6 @@ export const PRODUCTS: readonly Product[] = [
         b: "Invoices, payments, A/R, credit holds, political requests and reports, with as-run, affidavits and spot logs exportable as CSV.",
       },
     ],
-    shots: ["traffic-avails", "traffic-orders", "traffic-staged-week"],
     who: ["Traffic managers and traffic coordinators", "Sales managers who need the real avails", "Owners and GMs who want the old system retired on evidence"],
     fits: "Booked spots reach a day's log at the evening build, or are imported into a day being edited with a dry run first. Spots that overflow or lack audio are named, never quietly dropped.",
     note: "Advertiser names in the screens are test data. Publishing from this desk is off until a station turns it on.",
@@ -147,7 +151,8 @@ export const PRODUCTS: readonly Product[] = [
     slug: "studio-control",
     name: "Studio Control & Manager",
     tagline: "The plant on one native board, and one download that installs and updates the rest.",
-    cardShot: "manager-home",
+    cardShot: "manager-updates",
+    hero: "manager-home",
     title: "See the whole plant, and keep it current without surprises.",
     lede: "Studio Control puts every machine and service in the station on one native board. The Broadcast Copy Manager is the one download: it installs and updates each module from a release registry and checks every file against its published SHA-256.",
     does: [
@@ -162,17 +167,18 @@ export const PRODUCTS: readonly Product[] = [
       {
         h: "One install, per user",
         b: "The Manager installs without administrator rights and adds no services, scheduled tasks or firewall rules. A module's installer prints what it touches and ships an uninstaller that reverses it.",
+        shots: ["manager-home"],
       },
       {
         h: "Updates a person asks for",
         b: "The Updates window lists what is installed and what is available. Nothing installs itself: a person presses Update, or a script asks. A download that does not match its checksum is discarded.",
+        shots: ["manager-updates"],
       },
       {
         h: "Scripted rollouts",
         b: "The same pipeline runs headless from a command line for an engineer's own rollout, exiting 0 when the module installed and verified and 1 when it did not.",
       },
     ],
-    shots: ["manager-home", "manager-updates", "guide-panel"],
     who: ["Chief engineers and IT", "Station owners who want to know what is installed where", "Anyone commissioning a new studio PC"],
     fits: "The Manager launches Production, On-Air and the other modules and shows tomorrow's log and traffic readiness on its status lines. Its downloads are on the Download page, each with its checksum beside it.",
     note: "Studio Control itself is not pictured: its captures carry machine names and addresses and were left out.",
@@ -187,6 +193,8 @@ export const productBySlug = (slug: string): Product | undefined =>
 /* ------------------------------------------------------------------ */
 
 export type DayStep = {
+  /** one concrete sentence for the home page strip */
+  readonly short: string;
   readonly n: string;
   readonly when: string;
   readonly h: string;
@@ -198,36 +206,42 @@ export const DAY_STEPS: readonly DayStep[] = [
     n: "01",
     when: "Evening, on your schedule",
     h: "Build",
+    short: "Tomorrow's log is generated from your clocks, music rules and that day's traffic file.",
     b: "Tomorrow's log is generated from your clocks, music rules and that day's traffic file. A final pass tops up any local hour that would run out of audio before the clock reaches its top.",
   },
   {
     n: "02",
     when: "Straight after",
     h: "Validate",
+    short: "The gate replays every hour as the player will time it, and a day that fails a check is not published.",
     b: "The gate replays every hour the way the player will time it, then checks structure, hours, hard times, restrictions, silence, traffic and network. A day that fails a check is not published, and the report says which check and where.",
   },
   {
     n: "03",
     when: "Only if it passes",
     h: "Publish",
+    short: "A passing day is published as a numbered revision with its SHA-256; a refused run retries itself later that evening.",
     b: "The day is published as a numbered revision with its SHA-256. If a run is refused, the service retries by itself later the same evening. Nobody has to press a button.",
   },
   {
     n: "04",
     when: "Before it is needed",
     h: "On-air adoption",
+    short: "The on-air player pulls each published day, future days only, and never rewrites today.",
     b: "The on-air player pulls each published day and promotes it for future days only. Today is never rewritten under the player.",
   },
   {
     n: "05",
     when: "After it airs",
     h: "Make-goods",
+    short: "What aired is checked against what was booked; what did not air is listed, with a make-good for a person to approve.",
     b: "What aired is imported against the booked spots. What did not air is listed, and a make-good is proposed for a person to approve.",
   },
   {
     n: "06",
     when: "Whenever it matters",
     h: "Alerts",
+    short: "If a day does not publish, the owner hears at once, with the stage and the reason.",
     b: "If a day does not publish, the owner hears at once, with the stage, the reason and the failed checks. Rechecks run at 23:30 for tomorrow and 06:00 for today, and a 14-day look-ahead warns when a clock position is about to have nothing to play.",
   },
 ];

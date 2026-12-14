@@ -1,3 +1,4 @@
+/** Shared body of the five public guide pages (one static route file each, so a disabled flag exports none of them). */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,24 +9,8 @@ import { DOC_GUIDES, guideBySlug } from "@/content-docs";
 import { MEMBER_DOCS_URL, PUBLIC_DOCS_ENABLED } from "@/content";
 import { SITE_URL } from "@/lib/site";
 
-export const dynamicParams = false;
-
-/**
- * With PUBLIC_DOCS_ENABLED false the list is empty and Next would reject an
- * empty static param set for an exported dynamic route, so one placeholder is
- * returned; the page then 404s for it (see below) and is excluded from the
- * sitemap.
- */
-export function generateStaticParams() {
-  return PUBLIC_DOCS_ENABLED ? DOC_GUIDES.map((g) => ({ guide: g.slug })) : [{ guide: "_off" }];
-}
-
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ guide: string }>;
-}): Promise<Metadata> {
-  const g = PUBLIC_DOCS_ENABLED ? guideBySlug((await params).guide) : undefined;
+export function guideMetadata(slug: string): Metadata {
+  const g = PUBLIC_DOCS_ENABLED ? guideBySlug(slug) : undefined;
   if (!g) return {};
   const title = `${g.title} — Broadcast Copy documentation`;
   const url = `${SITE_URL}/documentation/${g.slug}/`;
@@ -37,8 +22,8 @@ export async function generateMetadata({
   };
 }
 
-export default async function GuidePage({ params }: { params: Promise<{ guide: string }> }) {
-  const g = PUBLIC_DOCS_ENABLED ? guideBySlug((await params).guide) : undefined;
+export function GuidePage({ slug }: { slug: string }) {
+  const g = PUBLIC_DOCS_ENABLED ? guideBySlug(slug) : undefined;
   if (!g) notFound();
   const idx = DOC_GUIDES.findIndex((x) => x.slug === g.slug);
   const next = DOC_GUIDES[idx + 1];
@@ -87,8 +72,8 @@ export default async function GuidePage({ params }: { params: Promise<{ guide: s
               </pre>
             ) : null}
             {i === 0 && g.shots[0] ? (
-              <div className="mt-6 max-w-2xl">
-                <Shot id={g.shots[0]} />
+              <div className="mt-6">
+                <Shot id={g.shots[0]} phoneCover />
               </div>
             ) : null}
           </section>
@@ -98,9 +83,9 @@ export default async function GuidePage({ params }: { params: Promise<{ guide: s
       {g.shots.length > 1 ? (
         <section className="mt-14">
           <h2 className="text-xl font-semibold tracking-tight">On the screen</h2>
-          <div className="mt-6 grid gap-x-8 gap-y-10 md:grid-cols-2">
+          <div className="mt-6 flex flex-wrap items-start gap-x-8 gap-y-10">
             {g.shots.slice(1).map((id) => (
-              <Shot key={id} id={id} />
+              <Shot key={id} id={id} grow />
             ))}
           </div>
         </section>
