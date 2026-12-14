@@ -37,7 +37,7 @@ export function TourDialog({ className = "" }: { className?: string }) {
           if (e.target === e.currentTarget) ref.current?.close();
         }}
         aria-label={TOUR_VIDEO.title}
-        className="m-auto w-[min(94vw,1120px)] max-w-none rounded-2xl border border-line bg-ink p-0 text-fg shadow-2xl backdrop:bg-fg/60"
+        className="bc-dialog m-auto w-[min(94vw,1120px)] max-w-none rounded-2xl border border-line bg-ink p-0 text-fg shadow-2xl backdrop:bg-fg/60"
       >
         <div className="flex items-center justify-between gap-4 py-2 pr-2 pl-4 sm:pl-5">
           <p className="text-sm font-semibold">

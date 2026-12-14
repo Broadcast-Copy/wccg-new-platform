@@ -26,8 +26,8 @@ export default function Page() {
     >
       <ol className="space-y-0">
         {DAY_STEPS.map((s) => (
-          <li key={s.n} className="grid gap-2 border-t border-line py-7 sm:grid-cols-[6rem_1fr] sm:gap-8">
-            <span className="font-mono text-sm text-signal-ink">{s.n}</span>
+          <li key={s.n} className="bc-step grid gap-2 border-t border-line py-7 sm:grid-cols-[6rem_1fr] sm:gap-8">
+            <span className="bc-step-n font-mono text-sm text-signal-ink">{s.n}</span>
             <div className="max-w-2xl">
               <h2 className="text-xl font-semibold tracking-tight">{s.h}</h2>
               <p className="mt-1 text-xs tracking-wide text-dim uppercase">{s.when}</p>

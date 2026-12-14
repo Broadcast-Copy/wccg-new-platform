@@ -48,7 +48,7 @@ export function Band({
 }
 
 const BTN =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-6 text-sm font-semibold transition";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-6 text-sm font-semibold transition bc-press bc-arrow";
 
 export function PrimaryLink({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -71,7 +71,7 @@ export function TextLink({ href, children }: { href: string; children: ReactNode
   return (
     <Link
       href={href}
-      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-signal-ink underline-offset-2 hover:underline"
+      className="bc-arrow inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-signal-ink underline-offset-2 hover:underline"
     >
       {children} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
     </Link>

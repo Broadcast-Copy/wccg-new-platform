@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
@@ -36,15 +37,17 @@ export default function Page() {
       <section className="relative overflow-hidden">
         <div className="mx-auto max-w-6xl px-5 pt-10 pb-10 sm:pt-14 sm:pb-12">
           <div className="max-w-3xl">
-            <Eyebrow>Native software for licensed radio stations</Eyebrow>
-            <h1 className="mt-4 text-[2.4rem] leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">
+            <div className="bc-rise">
+              <Eyebrow>Native software for licensed radio stations</Eyebrow>
+            </div>
+            <h1 style={{ "--d": 60 } as React.CSSProperties} className="bc-rise mt-4 text-[2.4rem] leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">
               A station that builds, checks and airs its own day.
             </h1>
-            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-fg2 text-pretty">
+            <p style={{ "--d": 130 } as React.CSSProperties} className="bc-rise mt-6 max-w-2xl text-lg leading-relaxed text-fg2 text-pretty">
               Broadcast Copy is the suite behind the log: clocks, library, traffic and playout in one
               system, with a validation gate between a mistake and your air.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div style={{ "--d": 190 } as React.CSSProperties} className="bc-rise mt-8 flex flex-col gap-3 sm:flex-row">
               <PrimaryLink href={WAITLIST_HREF}>Join the waitlist</PrimaryLink>
               <SecondaryLink href="/products/">See the products</SecondaryLink>
             </div>
@@ -63,9 +66,11 @@ export default function Page() {
 
           {/* the product, above the fold: ONE legible crop (the verdict and the week), a second small crop overlapping it */}
           <div className="mt-10 lg:mt-12">
-            <Shot id="readiness-ready" caption={false} priority phoneCover />
-            <div className="mt-4 lg:relative lg:z-10 lg:-mt-14 lg:ml-auto lg:w-[56%] lg:max-w-[630px]">
-              <Shot id="readiness-checked" caption={false} className="max-sm:hidden" />
+            <div style={{ "--d": 260 } as React.CSSProperties} className="bc-unveil">
+              <Shot id="readiness-ready" caption={false} priority phoneCover />
+            </div>
+            <div style={{ "--d": 520 } as React.CSSProperties} className="bc-unveil mt-4 lg:relative lg:z-10 lg:-mt-14 lg:ml-auto lg:w-[56%] lg:max-w-[630px]">
+              <Shot id="readiness-checked" caption={false} priority className="max-sm:hidden" />
             </div>
             <p className="mt-4 text-xs text-dim">
               Real screens of the Production app (Format Readiness), cropped from the running software. Private details removed.
@@ -103,10 +108,10 @@ export default function Page() {
         lede="Between the evening and the next morning the suite builds the day, checks it, publishes it, hands it to the player, and tells the owner if it could not."
       >
         <ol className="grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
-          {DAY_STEPS.map((s) => (
-            <li key={s.n} className="border-t-2 border-fg pt-4">
+          {DAY_STEPS.map((s, i) => (
+            <li key={s.n} style={{ "--c": i % 3 } as React.CSSProperties} className="bc-step border-t-2 border-fg pt-4">
               <div className="flex items-baseline gap-3">
-                <span className="font-mono text-xs text-signal-ink">{s.n}</span>
+                <span className="bc-step-n font-mono text-xs text-signal-ink">{s.n}</span>
                 <h3 className="font-semibold">{s.h}</h3>
                 <span className="text-xs text-dim">{s.when}</span>
               </div>
@@ -134,7 +139,7 @@ export default function Page() {
               <Link
                 key={p.slug}
                 href={`/products/${p.slug}/`}
-                className="group block flex h-full flex-col rounded-2xl border border-line bg-elevated p-4 transition hover:border-dim/40 sm:p-5"
+                className="bc-card group block flex h-full flex-col rounded-2xl border border-line bg-elevated p-4 transition hover:border-dim/40 sm:p-5"
               >
                 <div className="bc-frame aspect-[16/10]">
                   {/* eslint-disable-next-line @next/next/no-img-element -- static export */}

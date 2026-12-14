@@ -210,7 +210,7 @@ function MobileMenu({ pathname }: { pathname: string }) {
       <div
         id={panelId}
         hidden={!open}
-        className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-line bg-ink shadow-lg"
+        className="bc-menu absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-line bg-ink shadow-lg"
       >
         <nav aria-label="Main" className="mx-auto max-w-6xl px-4 pt-2 pb-5 sm:px-5">
           <ul className="divide-y divide-line">

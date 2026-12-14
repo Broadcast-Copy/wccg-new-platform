@@ -53,7 +53,7 @@ export function Shot({
       className={`min-w-0 ${className}`}
       style={{ maxWidth: s.w, ...(grow ? { flex: `${s.w} 1 ${Math.min(s.w, 300)}px` } : {}) }}
     >
-      <div className="bc-frame">
+      <div className={`bc-frame ${priority ? "" : "bc-settle"}`}>
         {full ? (
           <a href={full} target="_blank" rel="noopener" className="group relative block">
             {img}

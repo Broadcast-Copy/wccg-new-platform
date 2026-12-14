@@ -169,3 +169,234 @@ html,
 body {
   overflow-x: clip;
 }
+
+/* ======================================================================
+   MOTION (2026-12-14). CSS only: transform, opacity and clip-path, so it
+   runs on the compositor. The rules, so the next edit keeps them:
+   - One load sequence per page (the /overview hero). Nothing else moves on
+     its own.
+   - Screenshots and the day's steps move WITH the scroll (a view timeline),
+     never on a timer: scroll back and they follow. Where the browser has no
+     view timelines, they are simply there.
+   - Everything pressable answers the press (scale 0.97).
+   - Hover movement only where there is a real pointer.
+   - prefers-reduced-motion: no movement at all; colour changes stay.
+   ====================================================================== */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---- press: the page heard you ---- */
+  .bc-press,
+  :where(a, button)[class~="bg-signal"] {
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
+  .bc-press:active,
+  :where(a, button)[class~="bg-signal"]:active {
+    transform: scale(0.97);
+  }
+
+  /* ---- the arrow in a link leans toward where it goes ---- */
+  .bc-arrow > svg:last-child {
+    transition: transform 200ms var(--ease-out);
+  }
+
+  /* ---- the one load sequence: words first, then the product ---- */
+  .bc-rise {
+    animation: bc-rise 620ms var(--ease-out) both;
+    animation-delay: calc(var(--d, 0) * 1ms);
+  }
+  .bc-unveil {
+    animation: bc-unveil 900ms var(--ease-out) both;
+    animation-delay: calc(var(--d, 0) * 1ms);
+  }
+
+  /* ---- menu and dialog: enter from where they are opened ---- */
+  .bc-menu {
+    transform-origin: top;
+    transition:
+      opacity 180ms ease,
+      transform 220ms var(--ease-out),
+      display 180ms allow-discrete;
+  }
+  .bc-menu[hidden] {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  @starting-style {
+    .bc-menu:not([hidden]) {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+
+  dialog.bc-dialog {
+    opacity: 0;
+    transform: scale(0.97);
+    transition:
+      opacity 160ms ease,
+      transform 160ms var(--ease-out),
+      overlay 160ms allow-discrete,
+      display 160ms allow-discrete;
+  }
+  dialog.bc-dialog[open] {
+    opacity: 1;
+    transform: none;
+    transition-duration: 220ms, 280ms, 220ms, 220ms;
+  }
+  @starting-style {
+    dialog.bc-dialog[open] {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  dialog.bc-dialog::backdrop {
+    opacity: 0;
+    transition:
+      opacity 200ms ease,
+      overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+  }
+  dialog.bc-dialog[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    dialog.bc-dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* ---- scroll-linked: only where view timelines exist ---- */
+  @supports (animation-timeline: view()) {
+    /* a screenshot settles into place as it comes into view */
+    .bc-settle {
+      animation: bc-settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+
+    /* the day's steps: each rule draws as its step arrives, left to right
+       across a row (--c = column), so the six read as one evening-to-morning run */
+    .bc-step {
+      position: relative;
+      border-top-color: var(--color-line);
+    }
+    .bc-step::before {
+      content: "";
+      position: absolute;
+      inset: -2px 0 auto 0;
+      height: 2px;
+      background: var(--color-fg);
+      transform-origin: left;
+      animation: bc-draw linear both;
+      animation-timeline: view();
+      /* cover = the whole pass through the screen, so the draw takes about 180 px of scroll and each column starts a little after the one before */
+      animation-range: cover calc(3% + var(--c, 0) * 4%) cover calc(21% + var(--c, 0) * 4%);
+    }
+    .bc-step > .bc-step-n {
+      animation: bc-step-n linear both;
+      animation-timeline: view();
+      animation-range: cover calc(8% + var(--c, 0) * 4%) cover calc(22% + var(--c, 0) * 4%);
+    }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .bc-arrow:hover > svg:last-child {
+    transform: translateX(3px);
+  }
+  /* a product card: the screen inside comes a little closer */
+  .bc-card .bc-frame > img {
+    transition: transform 500ms var(--ease-out);
+    transform-origin: left top;
+  }
+  .bc-card:hover .bc-frame > img {
+    transform: scale(1.025);
+  }
+}
+
+@keyframes bc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes bc-unveil {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+    /* negative insets: the frame's shadow is never cut, before or after */
+    clip-path: inset(-60px -60px 22% -60px);
+  }
+  to {
+    clip-path: inset(-60px -60px -60px -60px);
+  }
+}
+@keyframes bc-settle {
+  from {
+    opacity: 0.35;
+    transform: translateY(16px) scale(0.985);
+  }
+}
+@keyframes bc-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes bc-step-n {
+  from {
+    opacity: 0.3;
+  }
+}
+
+/* Reduced motion is fewer and gentler, not nothing: the same moments, as
+   fades only. Nothing changes position or size. (This PC runs with Windows
+   animation effects off, so this is the version its own browsers show.) */
+@media (prefers-reduced-motion: reduce) {
+  .bc-rise,
+  .bc-unveil {
+    animation: bc-fade 420ms ease both;
+    animation-delay: calc(var(--d, 0) * 1ms);
+  }
+  .bc-menu {
+    transition:
+      opacity 160ms ease,
+      display 160ms allow-discrete;
+  }
+  .bc-menu[hidden] {
+    opacity: 0;
+  }
+  @starting-style {
+    .bc-menu:not([hidden]) {
+      opacity: 0;
+    }
+  }
+  dialog.bc-dialog,
+  dialog.bc-dialog::backdrop {
+    opacity: 0;
+    transition:
+      opacity 180ms ease,
+      overlay 180ms allow-discrete,
+      display 180ms allow-discrete;
+  }
+  dialog.bc-dialog[open],
+  dialog.bc-dialog[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    dialog.bc-dialog[open],
+    dialog.bc-dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+@keyframes bc-fade {
+  from {
+    opacity: 0;
+  }
+}
