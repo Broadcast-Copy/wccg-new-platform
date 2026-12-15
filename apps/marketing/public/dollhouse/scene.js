@@ -6,15 +6,24 @@
 /* ?motion=1 forces animation on — headless Chrome/Edge and some embedded
    panes report prefers-reduced-motion:reduce, which otherwise makes the
    motion work impossible to capture. */
-const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  && !/(\?|&)motion=1\b/.test(location.search);
+/* The visitor's own choice comes first (2026-12-15): the Motion chip in the
+   view bar stores "1" or "0" for the visit and reloads the model. Nothing
+   moves for a reduced-motion visitor until they press it themselves, and
+   anyone can press it to still the model. A ?motion= flag outranks the chip. */
+const MOTION_Q = (location.search.match(/[?&]motion=([01])\b/) || [])[1] || null;
+const MOTION_PREF = (()=>{ try{ return window.sessionStorage.getItem("bc-motion"); }catch(e){ return null; } })();
+const MOTION_SET = MOTION_Q || (MOTION_PREF === "1" || MOTION_PREF === "0" ? MOTION_PREF : null);
+const REDUCED = MOTION_SET === "1" ? false
+  : (MOTION_SET === "0" && !MOTION_Q) ? true
+  : window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.body.classList.toggle("reduced", REDUCED);
 /* Ambient life (cars, pedestrians, water, clouds, meters, beacons). Owner,
    2026-09-27: "honour prefers-reduced-motion everywhere" — a visitor who asks
    for reduced motion gets a still diorama, parked mid-scene, with every light
    and label intact. ?motion=1 turns it all back on (the QA override for
    headless browsers and embedded panes, which report reduce unasked), and
    ?motion=0 stills everything for anyone. */
-const ANIM = !REDUCED && !/(\?|&)motion=0\b/.test(location.search);
+const ANIM = !REDUCED && MOTION_Q !== "0";
 if(THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;
 /* query flags. The QA ones: ?tod=day|dusk|auto picks the lighting, ?intro=1
    forces the opening sequence (it otherwise runs once per visit), ?intro=0
@@ -4830,6 +4839,7 @@ function setPins(rec){
   if(rec) rec.pins.forEach((v,n)=>{
     const el = document.createElement("div");
     el.className = "pin3"; el.textContent = n+1;
+    el.style.setProperty("--i", n);          // the pins land one after another
     pinsEl.appendChild(el); pinDots.push({el, v});
   });
 }
@@ -5007,8 +5017,20 @@ function bez(out, p0, pm, p1, k){
      .addScaledVector(p1, k*k);
   return out;
 }
+/* Reduced motion cuts the camera instead of flying it. A hard cut between two
+   rooms reads as a glitch, so the picture dips for a moment and comes back on
+   the new view: a dissolve is a fade, not movement. */
+let cutT = 0;
+function dissolveCut(){
+  if(fadeCut || !canvas.animate) return;
+  const now = performance.now();
+  if(now - cutT < 120) return;             // one dip for a burst of cuts
+  cutT = now;
+  canvas.animate([{opacity:0.25}, {opacity:1}], {duration:260, easing:"cubic-bezier(0.23,1,0.32,1)"});
+}
 function goCam(f, dur=1150){
-  if(REDUCED){ cam.position.copy(f.pos); camTarget.copy(f.tgt); cam.lookAt(camTarget); camBase = f; render(); return; }
+  GLIDE.stop();
+  if(REDUCED){ dissolveCut(); cam.position.copy(f.pos); camTarget.copy(f.tgt); cam.lookAt(camTarget); camBase = f; render(); return; }
   const p0 = cam.position.clone(), t0 = camTarget.clone();
   const span = p0.distanceTo(f.pos);
   const pm = p0.clone().lerp(f.pos, 0.5); pm.y += span*0.16;
@@ -5082,9 +5104,16 @@ function activate(i, fromTour){
     gearEl.appendChild(row);
   });
   document.querySelector("#side .scroll").scrollTop = 0;
+  replay(document.getElementById("detail"));
   if(!fromTour){ try{ history.replaceState(null,"","#"+room.id); }catch(e){} }
 }
+/* restart an element's entrance (the rail's copy rises in on every change) */
+function replay(el){
+  if(!el) return;
+  el.classList.remove("in"); void el.offsetWidth; el.classList.add("in");
+}
 function overview(){
+  if(active >= 0) replay(document.getElementById("index"));
   active = -1; stopTour();
   if(ANIM) RINGS.setMode("idle"); else RINGS.still(false);
   document.body.classList.remove("zoomed");
@@ -5203,8 +5232,10 @@ function panBy(dxPx, dyPx){
    the target's offset from that point by the same ratio keeps it fixed.
    Without one it zooms about the frame's centre, as the wheel always has. */
 const ZOOM_MIN = 14, ZOOM_MAX = 420, _zp = new THREE.Vector3();
-function zoomBy(k, ax, ay){
-  const dist = cam.position.distanceTo(camTarget);
+function zoomBy(k, ax, ay, from){
+  // `from`: the distance the caller is easing from. Measuring it afresh every
+  // frame would fold the ambient drift into the zoom and walk the camera off.
+  const dist = from || cam.position.distanceTo(camTarget);
   const next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, dist * k));
   if(ax != null && next !== dist){
     const r = canvas.getBoundingClientRect();
@@ -5218,7 +5249,54 @@ function zoomBy(k, ax, ay){
   cam.position.copy(camTarget).addScaledVector(VIEW, next);
   if(camBase){ camBase.pos.copy(cam.position); camBase.tgt.copy(camTarget); }
   cam.lookAt(camTarget);
+  return next;
 }
+/* The model has weight (2026-12-15). A drag that is still moving when it is
+   let go glides on and slows to a stop; the wheel eases to its new distance
+   about the cursor instead of jumping 12% a notch. Any new press, wheel turn
+   or camera move takes over at once. Reduced motion keeps both instant. */
+const GLIDE = (()=>{
+  let vx = 0, vy = 0, lastT = 0, coast = false;
+  let zLeft = 0, zx = null, zy = null;       // zoom still to apply, in log space
+  let zd = 0;                                // the distance the zoom has eased to
+  return {
+    // a drag sample: velocity in px a second, smoothed over the last few moves
+    track(dx, dy){
+      const now = performance.now(), dt = Math.max(1, now - lastT) / 1000;
+      if(now - lastT > 120){ vx = 0; vy = 0; }
+      else { vx += (dx/dt - vx) * 0.45; vy += (dy/dt - vy) * 0.45; }
+      lastT = now; coast = false;
+    },
+    release(){
+      if(REDUCED) return;
+      coast = performance.now() - lastT < 90 && Math.hypot(vx, vy) > 90;
+    },
+    zoom(logK, ax, ay){
+      if(REDUCED){ zoomBy(Math.exp(logK), ax, ay); return; }
+      // a turn against a zoom still easing cancels what is left of it
+      if(zLeft === 0) zd = cam.position.distanceTo(camTarget);
+      zLeft = (Math.sign(logK) === Math.sign(zLeft) ? zLeft : 0) + logK;
+      zLeft = Math.max(-1.4, Math.min(1.4, zLeft));
+      zx = ax; zy = ay; coast = false;
+    },
+    stop(){ coast = false; vx = vy = 0; zLeft = 0; },
+    get busy(){ return coast || zLeft !== 0; },
+    tick(dt){
+      if(coast){
+        panBy(vx * dt, vy * dt);
+        const k = Math.exp(-dt * 4.6); vx *= k; vy *= k;
+        if(Math.hypot(vx, vy) < 14) coast = false;
+      }
+      if(zLeft !== 0){
+        const step = Math.abs(zLeft) < 0.002 ? zLeft : zLeft * (1 - Math.exp(-dt * 13));
+        const was = zd;
+        zd = zoomBy(Math.exp(step), zx, zy, zd);
+        zLeft -= step;
+        if(zd === was) zLeft = 0;            // against the near or far stop
+      }
+    },
+  };
+})();
 /* the fingers on the canvas, by pointer id; `multi` marks a press that has
    had two fingers down at some point, which is never a tap */
 const fingers = new Map();
@@ -5253,6 +5331,7 @@ canvas.addEventListener("pointerdown", ev=>{
   // the press that skipped the opening sequence never picks, however long it
   // is held (the skip itself runs first, in a capture listener on the window)
   const skip = performance.now() < INTRO.swallowUntil;
+  GLIDE.stop();                            // a press catches a gliding model
   if(ev.pointerType === "touch"){
     fingers.set(ev.pointerId, [ev.clientX, ev.clientY]);
     try{ canvas.setPointerCapture(ev.pointerId); }catch(e){}
@@ -5285,6 +5364,7 @@ canvas.addEventListener("pointermove", ev=>{
     } else if(dragging){
       camTween = null;
       panBy(ev.clientX - lastDrag[0], ev.clientY - lastDrag[1]);
+      GLIDE.track(ev.clientX - lastDrag[0], ev.clientY - lastDrag[1]);
       lastDrag = [ev.clientX, ev.clientY];
     } else if(EMBED && !tapOK && !multi) coopHint();
     return;
@@ -5292,12 +5372,15 @@ canvas.addEventListener("pointermove", ev=>{
   if(!dragging) return;
   camTween = null;                       // a drag takes the wheel off any tween
   panBy(ev.clientX - lastDrag[0], ev.clientY - lastDrag[1]);
+  GLIDE.track(ev.clientX - lastDrag[0], ev.clientY - lastDrag[1]);
   lastDrag = [ev.clientX, ev.clientY];
 }, true);
 canvas.addEventListener("wheel", ev=>{
   ev.preventDefault();
   camTween = null;
-  zoomBy(1 + Math.sign(ev.deltaY) * 0.12);
+  // one mouse notch is still about 12%; a trackpad's small deltas scale down
+  const px = ev.deltaY * (ev.deltaMode === 1 ? 33 : ev.deltaMode === 2 ? 400 : 1);
+  GLIDE.zoom(Math.log(1.12) * Math.max(-1.5, Math.min(1.5, px / 100)), ev.clientX, ev.clientY);
 }, {passive:false});
 function fingerUp(ev, cancelled){
   if(!fingers.delete(ev.pointerId)) return;
@@ -5308,6 +5391,7 @@ function fingerUp(ev, cancelled){
     if(!EMBED){ dragging = true; lastDrag = [...fingers.values()][0].slice(); }
     return;
   }
+  if(dragging && !cancelled && !multi) GLIDE.release();
   dragging = false;
   const wasTap = !cancelled && tapOK && !multi && !!downAt;
   // the browser took a one-finger swipe to scroll the page: say how to move the model
@@ -5319,6 +5403,7 @@ canvas.addEventListener("pointerup", ev=>{
   if(ev.pointerType === "touch"){ fingerUp(ev, false); return; }
   if(dragging){
     dragging = false;
+    GLIDE.release();
     try{ canvas.releasePointerCapture(ev.pointerId); }catch(e){}
     canvas.style.cursor = hovered ? "pointer" : "grab";
   }
@@ -5608,6 +5693,33 @@ function tickExpand(dt){
   expandK = Math.max(0, Math.min(1, expandK));
   applyExpand();
   if(expandK === goal && expandCb){ const c = expandCb; expandCb = null; c(); }
+}
+/* The closed building breathes (2026-12-15). Left alone for a few seconds it
+   lifts its floors a hand's width apart and sets them down again, so a visitor
+   who has not found the click sees that it opens. Three times at most, never
+   while the pointer is working the model, never under reduced motion. */
+const PEEK = {idle:0, t:-1, n:0};
+function peekReset(){ PEEK.idle = 0; }
+["pointerdown", "pointermove", "wheel", "keydown"].forEach(e =>
+  window.addEventListener(e, peekReset, {passive:true}));
+function tickPeek(dt){
+  if(REDUCED || !ANIM) return;
+  const quiet = !expandedTarget && expandK === 0 && active < 0 && !camTween && !dragging && !GLIDE.busy;
+  if(PEEK.t < 0){
+    if(!quiet || PEEK.n >= 3){ PEEK.idle = 0; return; }
+    PEEK.idle += dt;
+    if(PEEK.idle < (PEEK.n ? 9 : 5)) return;
+    PEEK.t = 0; PEEK.n++;
+  }
+  PEEK.t += dt;
+  const D = 1.7, x = Math.min(1, PEEK.t / D);
+  // up on a strong ease-out, down a little slower: a breath, not a bounce
+  const up = 1 - Math.pow(1 - Math.min(1, x / 0.42), 3);
+  const dn = x < 0.42 ? 0 : (u => u*u*(3 - 2*u))((x - 0.42) / 0.58);
+  const k = quiet ? 0.055 * (up - dn) : 0;
+  levelG.forEach((L, i) => L.position.lerpVectors(OFF_C(i), OFF(i), k * (0.6 + i * 0.2)));
+  dirtyShadows();
+  if(x >= 1 || !quiet){ PEEK.t = -1; PEEK.idle = 0; if(!quiet) applyExpand(); }
 }
 function openBuilding(){
   if(expandedTarget) return;
@@ -5943,6 +6055,29 @@ const TOD = (()=>{
   };
 })();
 
+/* The Motion chip. Pressed = the model moves. It stores the visitor's choice
+   for the visit and reloads the model, because what moves is decided once,
+   while the scene is built. Turning motion on replays the opening sequence. */
+{
+  const chip = document.getElementById("motionBtn");
+  if(chip){
+    chip.classList.toggle("on", ANIM);
+    chip.setAttribute("aria-pressed", ANIM ? "true" : "false");
+    chip.title = ANIM ? "Motion is on: press to hold the model still" : "Motion is off: press to see the model move";
+    chip.addEventListener("click", ()=>{
+      const want = ANIM ? "0" : "1";
+      store.set("bc-motion", want);
+      if(want === "1"){ try{ window.sessionStorage.removeItem("bc-intro"); }catch(e){} }
+      let q = location.search.replace(/[?&]motion=[01]\b/, "").replace(/^&/, "?");
+      // no storage (private mode, blocked site data): carry the choice in the address
+      if(store.get("bc-motion") !== want) q += (q ? "&" : "?") + "motion=" + want;
+      // same address with a #room would not reload at all: rewrite it, then reload
+      try{ history.replaceState(null, "", location.pathname + q + (want === "1" ? "" : location.hash)); }catch(e){}
+      location.reload();
+    });
+  }
+}
+
 /* camera-facing halos: turned to the lens every frame, correcting for any
    rotated parent (the houses sit at slight angles) */
 const _hq = new THREE.Quaternion();
@@ -6243,6 +6378,8 @@ function tick(now){
     applyHomes();
   }
   if(!intro) tickCam(now);
+  if(!intro && !camTween) GLIDE.tick(dt);
+  if(!intro) tickPeek(dt);
   if(!intro && !camTween && active < 0 && camBase && !REDUCED){
     // slow ambient orbit + pointer parallax while the whole model is shown
     const a = Math.sin(t*0.075)*0.05;
@@ -6285,6 +6422,7 @@ resize();
   cam.position.copy(f.pos); camTarget.copy(f.tgt); cam.lookAt(camTarget); camBase = f;
 }
 render();
+document.body.classList.add("ready");      // the first frame is drawn: the model fades in
 requestAnimationFrame(tick);
 
 if(/(\?|&)open=1\b/.test(location.search)) openBuilding();

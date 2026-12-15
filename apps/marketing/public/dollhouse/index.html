@@ -208,10 +208,38 @@
   body.dusk .tagline b{color:#1f1b24;}
   body.intro .rlabel,body.intro #pins,body.intro #hint,body.intro #dayclock,body.intro #viewbar{opacity:0 !important;}
   body.intro #gl{cursor:pointer;}
-  @media (prefers-reduced-motion: reduce){
-    #hint .dot{animation:none;}
-    .rlabel,#pins,#backBtn,#hint,#gesturehint{transition:none !important;}
-  }
+  /* "reduced" is set by scene.js: the visitor's system setting, unless they
+     pressed the Motion chip. Stillness keeps its fades and loses its movement. */
+  body.reduced #hint .dot{animation:none;}
+  body.reduced .rlabel,body.reduced #pins,body.reduced #backBtn,body.reduced #hint,body.reduced #gesturehint{transition:none !important;}
+
+  /* ---- motion (2026-12-15) ---------------------------------------------
+     One curve for everything that arrives. The model fades in on its first
+     drawn frame; a room's numbered pins land one after another; the rail's
+     copy rises in as the camera settles; controls answer a press. */
+  :root{--ease-out:cubic-bezier(0.23,1,0.32,1);}
+  #gl{opacity:0;transition:opacity .7s ease;}
+  body.ready #gl{opacity:1;}
+  @keyframes pinpop{from{opacity:0;transform:translate(-50%,-50%) scale(.8);}}
+  @keyframes drise{from{opacity:0;transform:translateY(8px);}}
+  @keyframes dfade{from{opacity:0;}}
+  body:not(.reduced) #pins.show .pin3{animation:pinpop .34s var(--ease-out) both;animation-delay:calc(var(--i,0) * 55ms);}
+  body:not(.reduced) #detail.in > *{animation:drise .42s var(--ease-out) both;}
+  body:not(.reduced) #detail.in > :nth-child(2){animation-delay:30ms;}
+  body:not(.reduced) #detail.in > :nth-child(3){animation-delay:60ms;}
+  body:not(.reduced) #detail.in > :nth-child(4){animation-delay:100ms;}
+  body:not(.reduced) #detail.in > :nth-child(5){animation-delay:140ms;}
+  body:not(.reduced) #detail.in > :nth-child(6){animation-delay:180ms;}
+  body:not(.reduced) #detail.in > :nth-child(7){animation-delay:220ms;}
+  body:not(.reduced) #index.in > *{animation:drise .36s var(--ease-out) both;}
+  body.reduced #detail.in > *,body.reduced #index.in > *{animation:dfade .2s ease both;}
+  .seg button,.chip,#backBtn,.cta,.d-nav button{transition:background .2s ease,color .2s ease,border-color .15s ease,transform .16s var(--ease-out);}
+  #backBtn{transition:opacity .3s ease,border-color .15s ease,transform .16s var(--ease-out);}
+  body:not(.reduced) .seg button:active,body:not(.reduced) .chip:active,body:not(.reduced) #backBtn:active,
+  body:not(.reduced) .cta:active,body:not(.reduced) .d-nav button:active{transform:scale(.97);}
+  /* the back button rises into place when a room or the open building needs it */
+  body:not(.reduced) #backBtn{translate:0 -6px;transition:opacity .3s ease,translate .3s var(--ease-out),border-color .15s ease,transform .16s var(--ease-out);}
+  body:not(.reduced).zoomed #backBtn,body:not(.reduced).expanded #backBtn{translate:0 0;}
   @media (max-width:1350px){ #tbr{display:none;} }
   @media (max-width:1000px){ #tbl{display:none;} }
   /* ---- tablets and phones (and any touch screen): type and targets ----
@@ -283,6 +311,14 @@
     .side-title{font-size:20px;}
   }
 
+  /* the narrowest phones: the view bar gained the Motion chip, so its
+     buttons give up side padding (still 44px targets) to stay inside the frame */
+  @media (max-width:380px){
+    #viewbar{gap:4px;}
+    .seg button{min-width:44px;padding:0 8px;letter-spacing:.06em;}
+    .chip{min-width:44px;padding:0 9px;letter-spacing:.06em;}
+  }
+
   /* ---- landscape phones: the model and the list side by side ----------
      A stacked stage would be a strip a couple of hundred pixels tall. */
   @media (orientation:landscape) and (max-height:500px){
@@ -346,6 +382,7 @@
         <button type="button" data-tod="auto" title="A slow day-to-dusk cycle">Auto</button>
       </div>
       <button type="button" id="hqBtn" class="chip" aria-pressed="false" title="High quality: tilt-shift lens, sharper pixels and shadows">HQ</button>
+      <button type="button" id="motionBtn" class="chip" aria-pressed="false">Motion</button>
     </div>
     <button id="backBtn" type="button">← Whole building</button>
     <div id="gesturehint" aria-hidden="true">Use two fingers to move the model</div>
