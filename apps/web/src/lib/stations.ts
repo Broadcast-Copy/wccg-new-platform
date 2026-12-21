@@ -91,11 +91,11 @@ export const STATIONS: Station[] = [
     name: "MixxSquadd Radio",
     slug: "mixsquad",
     description: "Live Sets, Exclusive Remixes, and High-Energy Mixes",
-    // HTTPS will be :8009 once the station is provisioned + has media.
+    // 24/7 shuffle of the published DJ mixes (see scripts/mixsquad-mix-sync.sh).
     streamUrl: "https://music.wccg1045fm.com:8009/stream",
     logo: "/images/logos/mix-squad-logo.png",
     category: "HIP_HOP",
-    status: "COMING_SOON",
+    status: "ACTIVE",
     sortOrder: 5,
   },
 ];
