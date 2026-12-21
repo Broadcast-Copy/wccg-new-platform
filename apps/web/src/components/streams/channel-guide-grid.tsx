@@ -170,7 +170,11 @@ function ChannelTile({ stream, shows, hosts }: { stream: Stream; shows: ShowData
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const currentShow = useMemo(() => isLive ? getCurrentShowForStream(stream.id, shows) : null, [isLive, stream.id, shows, tick]);
+  // Right-pane artwork: the song on air (cover from the feed or the iTunes
+  // lookup in useNowPlaying), then the on-air show's art, then the radio icon.
+  const songArt = nowSong ? np?.albumArt ?? null : null;
   const showImage =
+    songArt ||
     (currentShow?.showImageUrl || currentShow?.imageUrl) ||
     stream.metadata?.currentShowImage ||
     null;
@@ -347,7 +351,7 @@ function ChannelTile({ stream, shows, hosts }: { stream: Stream; shows: ShowData
                 >
                   <Image
                     src={showImage}
-                    alt="Current Show"
+                    alt={songArt ? nowSong ?? "Now playing" : "Current Show"}
                     fill
                     className="object-cover"
                     sizes="72px"

@@ -282,6 +282,16 @@ const WEEKDAY_THEMES: Record<number, { name: string; description: string }> = {
 // ─── Public data-access functions ──────────────────────────────────────────
 
 /**
+ * The DB names the flagship stream `stream_main` (see scripts/gen-content-seed.mts
+ * mapStreamId), while the app's station list and show filters use `stream_wccg`.
+ * Map it back so on-air show lookups and station filters match DB shows.
+ */
+function appStreamId(dbStreamId: string | null): string {
+  if (!dbStreamId) return "";
+  return dbStreamId === "stream_main" ? "stream_wccg" : dbStreamId;
+}
+
+/**
  * All shows for the station, mapped to `ShowData`. hostIds are gathered from
  * `show_hosts` (primary host first, then the rest). Falls back to `ALL_SHOWS`
  * on error or empty result.
@@ -329,7 +339,7 @@ export async function getShowsFromDb(): Promise<ShowData[]> {
       hostIds: hostIdsByShow.get(r.id) ?? [],
       timeSlot: r.time_slot ?? "",
       days: r.days ?? "",
-      streamId: r.stream_id ?? "",
+      streamId: appStreamId(r.stream_id),
       description: r.description ?? "",
       tagline: r.tagline ?? "",
       gradient: r.gradient ?? "",

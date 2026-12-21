@@ -30,7 +30,15 @@ async function fetchITunesArt(
   const cacheKey = `${artist}||${title}`.toLowerCase();
   if (artCache.has(cacheKey)) return artCache.get(cacheKey) ?? null;
   try {
-    const query = encodeURIComponent(`${artist} ${title}`.trim().slice(0, 100));
+    // Radio-log tags like "(Clean)", "[Radio Edit]" and "ft. Guest" make the
+    // iTunes search miss; search on the lead artist and the bare title.
+    const leadArtist = artist.split(/\s+(?:ft\.?|feat\.?|featuring|x|&|,)\s+/i)[0];
+    const bareTitle = title
+      .replace(/\s*[([][^)\]]*[)\]]/g, "")
+      .replace(/\s+(?:ft\.?|feat\.?)\s+.*$/i, "");
+    const query = encodeURIComponent(
+      `${leadArtist} ${bareTitle}`.replace(/\s+/g, " ").trim().slice(0, 100),
+    );
     const res = await fetch(
       `https://itunes.apple.com/search?term=${query}&media=music&entity=song&limit=3`,
       { signal: AbortSignal.timeout(5000) },
