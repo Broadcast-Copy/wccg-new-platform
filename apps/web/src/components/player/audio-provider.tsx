@@ -97,6 +97,26 @@ function clearSavedStream(): void {
   }
 }
 
+/** Fresh `src` for a stream URL with a new SecureNet play session id. */
+function withSession(streamUrl: string): string {
+  const sessionId = crypto
+    .randomUUID()
+    .replace(/-/g, "")
+    .substring(0, 32)
+    .toUpperCase();
+  const separator = streamUrl.includes("?") ? "&" : "?";
+  return `${streamUrl}${separator}playSessionID=${sessionId}`;
+}
+
+/**
+ * A live radio stream has no finite duration. Resuming a paused live stream
+ * replays a stale, often already-dropped connection, which is what made play
+ * hang for a long time; live streams are reconnected fresh instead.
+ */
+function isLiveStream(audio: HTMLAudioElement): boolean {
+  return !Number.isFinite(audio.duration);
+}
+
 function loadSavedVolume(): number {
   if (typeof window === "undefined") return 0.8;
   try {
@@ -158,6 +178,8 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!audioRef.current) {
       audioRef.current = new Audio();
+      // Never open a stream connection until the listener presses play.
+      audioRef.current.preload = "none";
       // `volume` is initialized from the same localStorage value above.
       audioRef.current.volume = volume;
     }
@@ -192,13 +214,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
         const a = audioRef.current;
         // Bail if the user switched/stopped the stream while we waited.
         if (!a || currentStreamRef.current !== streamUrl) return;
-        const sessionId = crypto
-          .randomUUID()
-          .replace(/-/g, "")
-          .substring(0, 32)
-          .toUpperCase();
-        const separator = streamUrl.includes("?") ? "&" : "?";
-        a.src = `${streamUrl}${separator}playSessionID=${sessionId}`;
+        a.src = withSession(streamUrl);
         a.load();
         // If this attempt also fails, the 'error' event fires again and
         // schedules the next backoff step.
@@ -243,20 +259,13 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       restoredRef.current = true;
       const saved = loadSavedStream();
       if (saved) {
-        // Generate a fresh session ID for the restored stream
-        const sessionId = crypto
-          .randomUUID()
-          .replace(/-/g, "")
-          .substring(0, 32)
-          .toUpperCase();
-        const separator = saved.url.includes("?") ? "&" : "?";
-        const srcWithSession = `${saved.url}${separator}playSessionID=${sessionId}`;
 
         // Restore the last stream into the player UI but DO NOT auto-play on
         // mount. (Previously this called load() + play(), which started the live
         // stream the instant any page loaded — users asked for autoplay off.)
         // The src is set so the bar shows what was playing; the user taps play.
-        audio.src = srcWithSession;
+        // preload="none" keeps this from opening the stream in the background.
+        audio.src = withSession(saved.url);
         currentStreamRef.current = saved.url;
         setCurrentStream(saved.url);
         setMetadata(saved.metadata);
@@ -291,23 +300,19 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       }
       reconnectRef.current.attempts = 0;
 
-      // If the same base stream is requested and it's paused, just resume
-      if (currentStreamRef.current === streamUrl && audio.paused) {
+      // Same on-demand file (a mix) paused: resume where it left off. A live
+      // stream falls through and reconnects fresh.
+      if (
+        currentStreamRef.current === streamUrl &&
+        audio.paused &&
+        !isLiveStream(audio)
+      ) {
         audio.play().catch(console.error);
         return;
       }
 
-      // Generate a unique play session ID for SecureNet Icecast streams
-      const sessionId = crypto
-        .randomUUID()
-        .replace(/-/g, "")
-        .substring(0, 32)
-        .toUpperCase();
-      const separator = streamUrl.includes("?") ? "&" : "?";
-      const srcWithSession = `${streamUrl}${separator}playSessionID=${sessionId}`;
-
-      // Load a new stream
-      audio.src = srcWithSession;
+      // Load a new stream (unique play session ID for SecureNet Icecast)
+      audio.src = withSession(streamUrl);
       audio.load();
       audio.play().catch(console.error);
       currentStreamRef.current = streamUrl;
@@ -326,7 +331,14 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resume = useCallback(() => {
-    audioRef.current?.play().catch(console.error);
+    const audio = audioRef.current;
+    if (!audio) return;
+    const streamUrl = currentStreamRef.current;
+    if (streamUrl && isLiveStream(audio)) {
+      audio.src = withSession(streamUrl);
+      audio.load();
+    }
+    audio.play().catch(console.error);
   }, []);
 
   /** Stop the stream entirely — clears audio, state, and localStorage. */

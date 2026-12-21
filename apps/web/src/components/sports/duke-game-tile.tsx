@@ -1945,13 +1945,10 @@ export function DukeGameTile() {
               {nextGame.broadcast && (
                 <>
                   <span className="text-[#003087]/20 dark:text-white/20">|</span>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/${nextGame.broadcast.toLowerCase().replace(/\s/g, '')}.png&w=40&h=40`}
-                    alt={nextGame.broadcast}
-                    className="h-4 w-4 object-contain inline-block"
-                    onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; (e.target as HTMLImageElement).insertAdjacentText('afterend', nextGame.broadcast || ''); }}
-                  />
+                  {/* TV network as text: ESPN has no logo asset at a path we can
+                      derive from the broadcast name, so a guessed image URL
+                      rendered as a broken image. */}
+                  <span className="font-semibold uppercase tracking-wide">{nextGame.broadcast}</span>
                 </>
               )}
             </div>
