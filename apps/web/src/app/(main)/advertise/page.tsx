@@ -147,7 +147,7 @@ export default function AdvertisePage() {
           </div>
           <div>
             <h2 className="text-xl font-bold text-foreground">Advertising Bundles</h2>
-            <p className="text-sm text-muted-foreground">Save more with bundled spot packages</p>
+            <p className="text-sm text-muted-foreground">$25 a spot, any time from 6 AM to midnight</p>
           </div>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
