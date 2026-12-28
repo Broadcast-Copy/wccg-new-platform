@@ -61,15 +61,15 @@ const adProducts = [
 export default function MediaKitPage() {
   return (
     <div className="space-y-8">
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-gray-900 via-red-950/50 to-gray-900 border border-border/30">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-gray-900 via-red-950 to-gray-900 border border-border/30">
         <div className="relative px-6 py-10 sm:px-10 sm:py-14">
           <div className="flex items-center gap-4">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-red-500 to-red-700 shadow-xl">
               <FileText className="h-7 w-7 text-white" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-foreground">WCCG 2027 Media Kit</h1>
-              <p className="text-muted-foreground mt-1">Everything you need to partner with us</p>
+              <h1 className="text-3xl font-bold text-white">WCCG 2027 Media Kit</h1>
+              <p className="text-white/80 mt-1">Everything you need to partner with us</p>
             </div>
           </div>
           <Button asChild className="mt-6 rounded-full bg-[#dc2626] text-white font-bold hover:bg-[#b91c1c] px-6">
