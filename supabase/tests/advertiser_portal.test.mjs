@@ -164,12 +164,6 @@ await refused("signed out cannot list clients", null, "select * from portal_my_c
 
 // Staff
 ok("staff see every client and request", (await count(S, "crm_clients")) === 2 && (await count(S, "portal_requests")) === 2);
-const ask = "insert into ad_inquiries(business_name,contact_name,email) values ('New Co','Pat','pat@example.test')";
-await as(null, ask); await as(N, ask);
-ok("anyone can send an inquiry and staff see it", (await count(S, "ad_inquiries")) === 2);
-await refused("signed out cannot read inquiries", null, "select * from ad_inquiries");
-ok("a client cannot read inquiries", (await count(A, "ad_inquiries")) === 0);
-await refused("the public cannot set an inquiry's status", null, "insert into ad_inquiries(business_name,contact_name,email,status) values ('x','x','x@y','won')");
 await refused("a client cannot disconnect anyone", A, "select portal_disconnect($1)", [CB]);
 await as(S, "select portal_disconnect($1)", [CA]);
 ok("after a disconnect the old login sees nothing", (await as(A, "select * from portal_my_clients()")).length === 0 && (await count(A, "sales_invoices")) === 0);

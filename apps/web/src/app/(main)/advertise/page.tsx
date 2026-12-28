@@ -58,13 +58,20 @@ export default function AdvertisePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
-    const { error } = await supabase.from("ad_inquiries").insert({
-      business_name: formData.businessName.trim(),
-      contact_name: formData.contactName.trim(),
-      email: formData.email.trim(),
-      phone: formData.phone.trim() || null,
-      budget: formData.budget || null,
-      message: formData.message.trim() || null,
+    // Files the CRM lead and emails the station (supabase/functions/contact-form).
+    // Field names must match its "advertiser" form.
+    const { error } = await supabase.functions.invoke("contact-form", {
+      body: {
+        form: "advertiser",
+        fields: {
+          "biz-name": formData.businessName,
+          "contact-name": formData.contactName,
+          "adv-email": formData.email,
+          "adv-phone": formData.phone,
+          budget: formData.budget,
+          "ad-message": formData.message,
+        },
+      },
     });
     setSubmitting(false);
     if (error) {
@@ -206,9 +213,10 @@ export default function AdvertisePage() {
                 />
               </div>
               <div>
-                <label className="block text-sm text-foreground/60 mb-1">Phone</label>
+                <label className="block text-sm text-foreground/60 mb-1">Phone *</label>
                 <input
                   type="tel"
+                  required
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   className="w-full rounded-lg border border-border bg-foreground/[0.04] px-4 py-2.5 text-sm text-foreground placeholder:text-foreground/20 focus:border-[#74ddc7] focus:outline-none"
@@ -233,8 +241,9 @@ export default function AdvertisePage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm text-foreground/60 mb-1">Tell us about your goals</label>
+              <label className="block text-sm text-foreground/60 mb-1">Tell us about your goals *</label>
               <textarea
+                required
                 rows={4}
                 value={formData.message}
                 onChange={(e) => setFormData({ ...formData, message: e.target.value })}

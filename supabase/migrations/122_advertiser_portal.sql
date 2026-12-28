@@ -16,8 +16,6 @@
 --   7. station_spot_airings     what aired, pushed from the station with the
 --                               per-station key; clients read it through
 --                               portal_airings() for their own carts only
---   8. ad_inquiries             the public "Advertise with us" form only
---                               pretended to send; now it is saved for sales
 --
 -- No client data is in this file: this repository is public.
 -- Proof: supabase/tests/advertiser_portal.test.mjs
@@ -374,30 +372,3 @@ as $$
 $$;
 revoke all on function public.portal_airings_through() from public, anon;
 grant execute on function public.portal_airings_through() to authenticated;
-
--- 8 ------------------------------------------------------------------ --
-create table if not exists public.ad_inquiries (
-  id            uuid primary key default gen_random_uuid(),
-  business_name text not null check (length(trim(business_name)) between 1 and 200),
-  contact_name  text not null check (length(trim(contact_name)) between 1 and 200),
-  email         text not null check (length(email) <= 320 and position('@' in email) > 1),
-  phone         text check (length(phone) <= 40),
-  budget        text check (length(budget) <= 40),
-  message       text check (length(message) <= 4000),
-  status        text not null default 'new' check (status in ('new','contacted','won','lost')),
-  created_at    timestamptz not null default now(),
-  org_id        text not null default 'org_carson' references public.organizations(id) on delete restrict
-);
-create index if not exists idx_ad_inquiries_created_at on public.ad_inquiries(created_at desc);
-create index if not exists idx_ad_inquiries_org on public.ad_inquiries(org_id);
-alter table public.ad_inquiries enable row level security;
-revoke all on public.ad_inquiries from anon;
-grant insert (business_name, contact_name, email, phone, budget, message) on public.ad_inquiries to anon;
-create policy tenant_isolation on public.ad_inquiries as restrictive for all
-  using (public.can_access_org(org_id)) with check (public.can_access_org(org_id));
-create policy ad_inquiries_public_insert on public.ad_inquiries for insert to anon, authenticated
-  with check (status = 'new');
-create policy ad_inquiries_staff_read on public.ad_inquiries for select to authenticated
-  using ((select public.is_staff()));
-create policy ad_inquiries_staff_update on public.ad_inquiries for update to authenticated
-  using ((select public.is_staff())) with check ((select public.is_staff()));

@@ -3,12 +3,13 @@
 /**
  * Advertiser portal, sales side — /my/sales/portal
  *
- * What clients asked for, who wrote in from the public Advertise page, and
- * every client's portal access and cart numbers. Nothing here emails anyone:
- * an invite is a link the rep copies and sends.
+ * What clients asked for, and every client's portal access and cart numbers.
+ * Nothing here emails anyone: an invite is a link the rep copies and sends.
+ * New businesses that write in are leads in /my/sales/deals.
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Copy, Loader2, Paperclip, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -24,14 +25,9 @@ import {
 } from "@/lib/advertiser-portal";
 
 interface Client { id: string; name: string; status: string; portal_user_id: string | null; portal_email: string | null }
-interface Inquiry {
-  id: string; business_name: string; contact_name: string; email: string; phone: string | null;
-  budget: string | null; message: string | null; status: string; created_at: string;
-}
 interface Cart { id: string; cart: number; label: string; starts_on: string; ends_on: string | null }
-interface Data { clients: Client[]; requests: PortalRequest[]; inquiries: Inquiry[]; invites: Map<string, string> }
+interface Data { clients: Client[]; requests: PortalRequest[]; invites: Map<string, string> }
 
-const INQUIRY_STATUS = ["new", "contacted", "won", "lost"];
 const selectClass = "h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground";
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -48,20 +44,18 @@ export default function SalesPortalPage() {
   useEffect(() => {
     let active = true;
     void (async () => {
-      const [c, r, q, i] = await Promise.all([
+      const [c, r, i] = await Promise.all([
         supabase.from("crm_clients").select("id,name,status,portal_user_id,portal_email").neq("status", "archived").order("name"),
         supabase.from("portal_requests").select("*").order("created_at", { ascending: false }).limit(200),
-        supabase.from("ad_inquiries").select("*").order("created_at", { ascending: false }).limit(200),
         supabase.rpc("portal_open_invites"),
       ]);
       if (!active) return;
-      const err = c.error ?? r.error ?? q.error ?? i.error;
+      const err = c.error ?? r.error ?? i.error;
       if (err) { setError(err.message); return; }
       setError(null);
       setData({
         clients: (c.data ?? []) as Client[],
         requests: (r.data ?? []) as PortalRequest[],
-        inquiries: (q.data ?? []) as Inquiry[],
         invites: new Map(((i.data ?? []) as { client_id: string; expires_at: string }[]).map((x) => [x.client_id, x.expires_at])),
       });
     })();
@@ -87,31 +81,24 @@ export default function SalesPortalPage() {
 
   const connected = data.clients.filter((c) => c.portal_user_id).length;
   const newRequests = data.requests.filter((r) => r.status === "new").length;
-  const newInquiries = data.inquiries.filter((q) => q.status === "new").length;
   const openClient = data.clients.find((c) => c.id === openId) ?? null;
 
   return (
     <div className="space-y-6 py-6">
       <header>
         <h1 className="text-3xl font-bold text-foreground">Advertiser portal</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{connected} of {data.clients.length} clients have a login.</p>
+        <p className="mt-1 text-sm text-muted-foreground">{connected} of {data.clients.length} clients have a login. New businesses that write in or call are in <Link href="/my/sales/deals" className="underline">Deals</Link>.</p>
       </header>
 
       <Tabs defaultValue="requests">
         <TabsList>
           <TabsTrigger value="requests">Client requests{newRequests > 0 && ` (${newRequests} new)`}</TabsTrigger>
-          <TabsTrigger value="inquiries">New businesses{newInquiries > 0 && ` (${newInquiries} new)`}</TabsTrigger>
           <TabsTrigger value="clients">Clients</TabsTrigger>
         </TabsList>
 
         <TabsContent value="requests" className="space-y-3 pt-4">
           {data.requests.length === 0 && <p className="text-sm text-muted-foreground">No client has sent a request yet.</p>}
           {data.requests.map((r) => <RequestCard key={r.id} request={r} clientName={names.get(r.client_id) ?? "Archived client"} onSaved={reload} />)}
-        </TabsContent>
-
-        <TabsContent value="inquiries" className="space-y-3 pt-4">
-          {data.inquiries.length === 0 && <p className="text-sm text-muted-foreground">Messages from the public Advertise page show up here.</p>}
-          {data.inquiries.map((q) => <InquiryCard key={q.id} inquiry={q} onSaved={reload} />)}
         </TabsContent>
 
         <TabsContent value="clients" className="space-y-3 pt-4">
@@ -202,32 +189,6 @@ function RequestCard({ request: r, clientName, onSaved }: { request: PortalReque
         </select>
         <Button size="sm" onClick={save} disabled={busy || (status === r.status && reply.trim() === (r.staff_reply ?? ""))}>Save</Button>
       </div>
-    </article>
-  );
-}
-
-function InquiryCard({ inquiry: q, onSaved }: { inquiry: Inquiry; onSaved: () => void }) {
-  const { supabase } = useSupabase();
-  const setStatus = async (status: string) => {
-    const { error } = await supabase.from("ad_inquiries").update({ status }).eq("id", q.id).select("id").single();
-    if (error) { toast.error(`Not saved: ${error.message}`); return; }
-    onSaved();
-  };
-  return (
-    <article className="space-y-2 rounded-xl border border-border bg-card p-5 text-sm">
-      <div className="flex flex-wrap justify-between gap-2">
-        <h2 className="font-semibold text-foreground">{q.business_name}</h2>
-        <span className="text-muted-foreground">{when(q.created_at)}</span>
-      </div>
-      <p className="text-muted-foreground">
-        {q.contact_name}, <a className="underline" href={`mailto:${encodeURIComponent(q.email)}`}>{q.email}</a>
-        {q.phone && <>, <a className="underline" href={`tel:${q.phone.replace(/[^\d+]/g, "")}`}>{q.phone}</a></>}
-        {q.budget && `, budget: ${q.budget}`}
-      </p>
-      {q.message && <p className="whitespace-pre-wrap text-foreground">{q.message}</p>}
-      <select aria-label="Status" className={selectClass} value={q.status} onChange={(e) => void setStatus(e.target.value)}>
-        {INQUIRY_STATUS.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
-      </select>
     </article>
   );
 }
