@@ -18,12 +18,13 @@ import { StatusBadge } from "@/components/admin/status-badge";
 import { DetailModal } from "@/components/admin/detail-modal";
 import { TabsNav } from "@/components/admin/tabs-nav";
 import { loadOrSeed, persist, genId, formatCurrency } from "@/lib/admin-storage";
+import { CARD_SPOT_RATES, RATE_DAYPARTS, upgradeSavedRates, type RateDayPart } from "@/lib/sales-rates";
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-type DayPart = "Morning Drive" | "Midday" | "Afternoon Drive" | "Evening" | "Overnight" | "Weekend";
+type DayPart = RateDayPart;
 type SpotType = ":30 Spot" | ":60 Spot" | "Sponsorship" | "Digital Banner" | "Social Post" | "Package Deal";
 
 interface RateCard {
@@ -41,7 +42,7 @@ interface SeasonalMultiplier {
   multiplier: number;
 }
 
-const DAYPARTS: DayPart[] = ["Morning Drive", "Midday", "Afternoon Drive", "Evening", "Overnight", "Weekend"];
+const DAYPARTS = RATE_DAYPARTS;
 const SPOT_TYPES: SpotType[] = [":30 Spot", ":60 Spot", "Sponsorship", "Digital Banner", "Social Post", "Package Deal"];
 
 const DAYPART_TIMES: Record<DayPart, string> = {
@@ -50,7 +51,8 @@ const DAYPART_TIMES: Record<DayPart, string> = {
   "Afternoon Drive": "3PM - 7PM",
   Evening: "7PM - 12AM",
   Overnight: "12AM - 6AM",
-  Weekend: "Sat-Sun 6AM - 7PM",
+  "Weekend Morning": "Sat 6AM - 10AM, Sun 6AM - 3PM",
+  Weekend: "Sat 10AM - 12AM, Sun 3PM - 12AM",
 };
 
 const DAYPART_ICONS: Record<DayPart, typeof Sun> = {
@@ -59,10 +61,11 @@ const DAYPART_ICONS: Record<DayPart, typeof Sun> = {
   "Afternoon Drive": Sunset,
   Evening: Moon,
   Overnight: Moon,
+  "Weekend Morning": Calendar,
   Weekend: Calendar,
 };
 
-const KEY_RATES = "wccg_sales_rate_cards_2024_2025";
+const KEY_RATES = "wccg_sales_rate_cards";
 const KEY_MULTIPLIERS = "wccg_sales_seasonal_multipliers";
 
 // ---------------------------------------------------------------------------
@@ -71,13 +74,12 @@ const KEY_MULTIPLIERS = "wccg_sales_seasonal_multipliers";
 
 function buildSeedRates(): RateCard[] {
   const rates: Record<SpotType, Record<DayPart, number>> = {
-    // Rate card: one price per spot, whatever its length. Weekend is the any-time rate.
-    ":30 Spot": { "Morning Drive": 60, Midday: 50, "Afternoon Drive": 40, Evening: 30, Overnight: 15, Weekend: 25 },
-    ":60 Spot": { "Morning Drive": 60, Midday: 50, "Afternoon Drive": 40, Evening: 30, Overnight: 15, Weekend: 25 },
-    Sponsorship: { "Morning Drive": 250, Midday: 150, "Afternoon Drive": 225, Evening: 100, Overnight: 50, Weekend: 175 },
-    "Digital Banner": { "Morning Drive": 40, Midday: 30, "Afternoon Drive": 35, Evening: 25, Overnight: 15, Weekend: 30 },
-    "Social Post": { "Morning Drive": 50, Midday: 35, "Afternoon Drive": 45, Evening: 30, Overnight: 20, Weekend: 40 },
-    "Package Deal": { "Morning Drive": 350, Midday: 225, "Afternoon Drive": 300, Evening: 150, Overnight: 75, Weekend: 250 },
+    ":30 Spot": CARD_SPOT_RATES,
+    ":60 Spot": CARD_SPOT_RATES,
+    Sponsorship: { "Morning Drive": 250, Midday: 150, "Afternoon Drive": 225, Evening: 100, Overnight: 50, "Weekend Morning": 175, Weekend: 175 },
+    "Digital Banner": { "Morning Drive": 40, Midday: 30, "Afternoon Drive": 35, Evening: 25, Overnight: 15, "Weekend Morning": 30, Weekend: 30 },
+    "Social Post": { "Morning Drive": 50, Midday: 35, "Afternoon Drive": 45, Evening: 30, Overnight: 20, "Weekend Morning": 40, Weekend: 40 },
+    "Package Deal": { "Morning Drive": 350, Midday: 225, "Afternoon Drive": 300, Evening: 150, Overnight: 75, "Weekend Morning": 250, Weekend: 250 },
   };
   const result: RateCard[] = [];
   for (const spotType of SPOT_TYPES) {
@@ -92,6 +94,14 @@ function buildSeedRates(): RateCard[] {
     }
   }
   return result;
+}
+
+function loadRates(): RateCard[] {
+  const card = buildSeedRates();
+  const saved = loadOrSeed(KEY_RATES, card);
+  const rates = upgradeSavedRates(saved, card);
+  if (rates !== saved) persist(KEY_RATES, rates);
+  return rates;
 }
 
 const SEED_MULTIPLIERS: SeasonalMultiplier[] = [
@@ -111,7 +121,7 @@ const getHydratedSnapshot = () => true;
 const getServerSnapshot = () => false;
 
 export default function RateCardsPage() {
-  const [rates, setRates] = useState<RateCard[]>(() => loadOrSeed(KEY_RATES, buildSeedRates()));
+  const [rates, setRates] = useState<RateCard[]>(loadRates);
   const [multipliers] = useState<SeasonalMultiplier[]>(() => loadOrSeed(KEY_MULTIPLIERS, SEED_MULTIPLIERS));
   const mounted = useSyncExternalStore(emptySubscribe, getHydratedSnapshot, getServerSnapshot);
   const [activeTab, setActiveTab] = useState("grid");

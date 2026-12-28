@@ -15,12 +15,13 @@ import { StatusBadge } from "@/components/admin/status-badge";
 import { DetailModal } from "@/components/admin/detail-modal";
 import { DataTable, type Column } from "@/components/admin/data-table";
 import { loadOrSeed, persist, genId, formatCurrency, formatDate } from "@/lib/admin-storage";
+import { CARD_SPOT_RATES, RATE_DAYPARTS, type RateDayPart } from "@/lib/sales-rates";
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-type DayPart = "Morning Drive" | "Midday" | "Afternoon Drive" | "Evening" | "Overnight" | "Weekend";
+type DayPart = RateDayPart;
 type SpotType = ":30 Spot" | ":60 Spot" | "Sponsorship";
 
 interface LineItem {
@@ -55,13 +56,12 @@ interface Proposal {
 }
 
 const SPOT_TYPES: SpotType[] = [":30 Spot", ":60 Spot", "Sponsorship"];
-const DAYPARTS: DayPart[] = ["Morning Drive", "Midday", "Afternoon Drive", "Evening", "Overnight", "Weekend"];
+const DAYPARTS = RATE_DAYPARTS;
 
 const DEFAULT_RATES: Record<SpotType, Record<DayPart, number>> = {
-  // Rate card: one price per spot, whatever its length. Weekend is the any-time rate.
-  ":30 Spot": { "Morning Drive": 60, Midday: 50, "Afternoon Drive": 40, Evening: 30, Overnight: 15, Weekend: 25 },
-  ":60 Spot": { "Morning Drive": 60, Midday: 50, "Afternoon Drive": 40, Evening: 30, Overnight: 15, Weekend: 25 },
-  Sponsorship: { "Morning Drive": 250, Midday: 150, "Afternoon Drive": 225, Evening: 100, Overnight: 50, Weekend: 175 },
+  ":30 Spot": CARD_SPOT_RATES,
+  ":60 Spot": CARD_SPOT_RATES,
+  Sponsorship: { "Morning Drive": 250, Midday: 150, "Afternoon Drive": 225, Evening: 100, Overnight: 50, "Weekend Morning": 175, Weekend: 175 },
 };
 
 const DEFAULT_ADDONS: AddOn[] = [
