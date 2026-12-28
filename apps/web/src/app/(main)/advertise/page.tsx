@@ -103,7 +103,7 @@ export default function AdvertisePage() {
         {[
           { href: "/advertise/portal", label: "Advertiser Portal", desc: "Manage your campaigns" },
           { href: "/advertise/guidelines", label: "Ad Guidelines", desc: "Specs & requirements" },
-          { href: "/advertise/media-kit", label: "Media Kit", desc: "Rates & demographics" },
+          { href: "/advertise/media-kit", label: "Media Kit", desc: "Audience, coverage & programming" },
         ].map((link) => (
           <Link
             key={link.href}

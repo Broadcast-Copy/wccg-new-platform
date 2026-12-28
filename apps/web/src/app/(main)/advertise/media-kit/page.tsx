@@ -1,10 +1,10 @@
-import { FileText, Radio, Users, MapPin, BarChart3, Headphones } from "lucide-react";
+import { Download, FileText, Radio, Users, MapPin, BarChart3, Headphones } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 export const metadata = {
   title: "Media Kit | WCCG 104.5 FM",
-  description: "WCCG 104.5 FM media kit — audience demographics, coverage area, advertising rates, and partnership opportunities.",
+  description: "WCCG 104.5 FM 2027 media kit — target audience, coverage area, programming, and advertising opportunities.",
 };
 
 const stats = [
@@ -14,13 +14,15 @@ const stats = [
   { value: "24/7", label: "Broadcasting", icon: BarChart3 },
 ];
 
-const demographics = [
-  { label: "Primary Age", value: "18-49" },
-  { label: "Gender Split", value: "52% Female / 48% Male" },
+const MEDIA_KIT_PDF = "/downloads/WCCG_1045_FM_Media_Kit_2027.pdf";
+
+const marketFacts = [
+  { label: "Target Age", value: "Adults 18-49" },
   { label: "Format", value: "Urban Contemporary (Hip Hop & R&B)" },
-  { label: "Market", value: "Fayetteville, NC (Arbitron Market #131)" },
+  { label: "Market", value: "Fayetteville, NC (Nielsen Audio metro #133; 382,300 people age 12+, Spring 2026)" },
   { label: "Coverage", value: "Cumberland, Hoke, Robeson, Harnett, Sampson, Bladen, Lee Counties" },
-  { label: "Signal", value: "Class C3, covering 50+ mile radius" },
+  { label: "Signal", value: "FCC Class A, 6,000 watts, licensed to Hope Mills, NC" },
+  { label: "Social Following", value: "23,300+ on Facebook, 4,700+ on Instagram (December 2026)" },
 ];
 
 const adProducts = [
@@ -38,6 +40,11 @@ const adProducts = [
     title: "Digital Advertising",
     description: "Banner ads, pre-roll audio, and sponsored content across our digital platforms.",
     features: ["Website banners", "Stream pre-roll audio", "Newsletter sponsorship", "Social media promotion"],
+  },
+  {
+    title: "Duke Sports",
+    description: "Sponsor Duke football and basketball broadcasts on WCCG 104.5 FM.",
+    features: ["Full season", "Single game", "Tournament and bowl games"],
   },
   {
     title: "Event Sponsorship",
@@ -61,10 +68,16 @@ export default function MediaKitPage() {
               <FileText className="h-7 w-7 text-white" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-foreground">WCCG Media Kit</h1>
+              <h1 className="text-3xl font-bold text-foreground">WCCG 2027 Media Kit</h1>
               <p className="text-muted-foreground mt-1">Everything you need to partner with us</p>
             </div>
           </div>
+          <Button asChild className="mt-6 rounded-full bg-[#dc2626] text-white font-bold hover:bg-[#b91c1c] px-6">
+            <a href={MEDIA_KIT_PDF} download>
+              <Download className="h-4 w-4" />
+              Download the PDF
+            </a>
+          </Button>
         </div>
       </div>
 
@@ -79,15 +92,15 @@ export default function MediaKitPage() {
         ))}
       </div>
 
-      {/* Demographics */}
+      {/* Market & Reach */}
       <div className="rounded-xl border border-border bg-card p-6 sm:p-8 space-y-4">
         <div className="flex items-center gap-2">
           <Users className="h-5 w-5 text-[#74ddc7]" />
-          <h2 className="text-xl font-semibold text-foreground">Audience Demographics</h2>
+          <h2 className="text-xl font-semibold text-foreground">Market & Reach</h2>
         </div>
         <div className="grid gap-2">
-          {demographics.map((item) => (
-            <div key={item.label} className="flex justify-between items-center py-2 border-b border-white/[0.04]">
+          {marketFacts.map((item) => (
+            <div key={item.label} className="flex justify-between items-center gap-4 py-2 border-b border-white/[0.04]">
               <span className="text-sm text-muted-foreground">{item.label}</span>
               <span className="text-sm text-foreground font-medium text-right">{item.value}</span>
             </div>
