@@ -1,10 +1,9 @@
 // What to do with a finished phone call. No Deno APIs here, so Node can test it:
 //   node --test supabase/tests/phone_call_webhook.test.ts
 
-const MAX_AGE_SECS = 30 * 60; // same window as ElevenLabs' own SDK
+import { type Email, hex, type Lead, stableId } from "../_shared/station-inbox.ts";
 
-const hex = (buf: ArrayBuffer) =>
-  Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+const MAX_AGE_SECS = 30 * 60; // same window as ElevenLabs' own SDK
 
 /** Checks the `ElevenLabs-Signature: t=<unix secs>,v0=<hmac>` header over the raw body. */
 export async function verifySignature(
@@ -29,19 +28,8 @@ export async function verifySignature(
   return diff === 0;
 }
 
-export interface Lead {
-  id: string;
-  name: string;
-  company: string | null;
-  contact_name: string | null;
-  contact_phone: string | null;
-  contact_email: string | null;
-  status: "lead";
-  notes: string;
-}
-export interface Email { key: string; subject: string; text: string }
 export interface Deps {
-  /** Must do nothing when a lead with this id already exists. */
+  /** Must be safe to repeat for the same lead id. */
   saveLead(lead: Lead): Promise<void>;
   /** Must send at most once per key. */
   sendEmail(email: Email): Promise<void>;
@@ -49,13 +37,6 @@ export interface Deps {
 
 // deno-lint-ignore no-explicit-any
 type Json = any;
-
-/** The same call always gets the same lead id, so a repeated delivery cannot add a second lead. */
-async function leadId(conversationId: string): Promise<string> {
-  const h = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`wccg-phone:${conversationId}`)));
-  const variant = ((parseInt(h[16], 16) & 3) | 8).toString(16);
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20, 32)}`;
-}
 
 export async function handleCall(event: Json, deps: Deps): Promise<"lead" | "message" | "ignored"> {
   const data = event?.data;
@@ -95,14 +76,14 @@ export async function handleCall(event: Json, deps: Deps): Promise<"lead" | "mes
 
   if (isLead) {
     await deps.saveLead({
-      id: await leadId(data.conversation_id),
+      id: await stableId(`wccg-phone:${data.conversation_id}`),
       name: business ?? caller ?? `Phone lead ${phone ?? data.conversation_id}`,
       company: business,
       contact_name: caller,
       contact_phone: phone,
       contact_email: field("email"),
       status: "lead",
-      notes: `From the automated phone line\n${details}`,
+      notes: `Source: automated phone line\n${details}`,
     });
   }
 
