@@ -62,7 +62,7 @@ const DAYPART_ICONS: Record<DayPart, typeof Sun> = {
   Weekend: Calendar,
 };
 
-const KEY_RATES = "wccg_sales_rate_cards";
+const KEY_RATES = "wccg_sales_rate_cards_2024_2025";
 const KEY_MULTIPLIERS = "wccg_sales_seasonal_multipliers";
 
 // ---------------------------------------------------------------------------
@@ -71,8 +71,9 @@ const KEY_MULTIPLIERS = "wccg_sales_seasonal_multipliers";
 
 function buildSeedRates(): RateCard[] {
   const rates: Record<SpotType, Record<DayPart, number>> = {
-    ":30 Spot": { "Morning Drive": 75, Midday: 45, "Afternoon Drive": 65, Evening: 35, Overnight: 15, Weekend: 50 },
-    ":60 Spot": { "Morning Drive": 125, Midday: 75, "Afternoon Drive": 110, Evening: 55, Overnight: 25, Weekend: 85 },
+    // Rate card: one price per spot, whatever its length. Weekend is the any-time rate.
+    ":30 Spot": { "Morning Drive": 60, Midday: 50, "Afternoon Drive": 40, Evening: 30, Overnight: 15, Weekend: 25 },
+    ":60 Spot": { "Morning Drive": 60, Midday: 50, "Afternoon Drive": 40, Evening: 30, Overnight: 15, Weekend: 25 },
     Sponsorship: { "Morning Drive": 250, Midday: 150, "Afternoon Drive": 225, Evening: 100, Overnight: 50, Weekend: 175 },
     "Digital Banner": { "Morning Drive": 40, Midday: 30, "Afternoon Drive": 35, Evening: 25, Overnight: 15, Weekend: 30 },
     "Social Post": { "Morning Drive": 50, Midday: 35, "Afternoon Drive": 45, Evening: 30, Overnight: 20, Weekend: 40 },

@@ -58,8 +58,9 @@ const SPOT_TYPES: SpotType[] = [":30 Spot", ":60 Spot", "Sponsorship"];
 const DAYPARTS: DayPart[] = ["Morning Drive", "Midday", "Afternoon Drive", "Evening", "Overnight", "Weekend"];
 
 const DEFAULT_RATES: Record<SpotType, Record<DayPart, number>> = {
-  ":30 Spot": { "Morning Drive": 75, Midday: 45, "Afternoon Drive": 65, Evening: 35, Overnight: 15, Weekend: 50 },
-  ":60 Spot": { "Morning Drive": 125, Midday: 75, "Afternoon Drive": 110, Evening: 55, Overnight: 25, Weekend: 85 },
+  // Rate card: one price per spot, whatever its length. Weekend is the any-time rate.
+  ":30 Spot": { "Morning Drive": 60, Midday: 50, "Afternoon Drive": 40, Evening: 30, Overnight: 15, Weekend: 25 },
+  ":60 Spot": { "Morning Drive": 60, Midday: 50, "Afternoon Drive": 40, Evening: 30, Overnight: 15, Weekend: 25 },
   Sponsorship: { "Morning Drive": 250, Midday: 150, "Afternoon Drive": 225, Evening: 100, Overnight: 50, Weekend: 175 },
 };
 
@@ -150,7 +151,7 @@ export default function ProposalsPage() {
   function addLineItem() {
     setLineItems((prev) => [
       ...prev,
-      { id: genId("li"), spotType: ":30 Spot", dayPart: "Morning Drive", quantity: 10, rate: 75 },
+      { id: genId("li"), spotType: ":30 Spot", dayPart: "Morning Drive", quantity: 10, rate: 60 },
     ]);
   }
 
