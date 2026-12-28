@@ -5,15 +5,14 @@ import { SITE_HOST } from "@/lib/site";
 /**
  * Advertiser portal — invoices (SP4). Shows the REAL invoices the station has
  * issued to the logged-in client, read Supabase-direct from sales_invoices.
- * Access is enforced by the portal-client RLS policy (crm_clients.portal_user_id
- * = auth.uid()), so a plain select returns only this client's invoices.
+ * Access is enforced by the portal-client RLS policy (migration 122); the
+ * client_id filter only picks which of the login's own accounts to show.
  * Read-only + printable; staff manage status in /my/sales/invoices.
  */
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import { useSupabase } from "@/components/providers/supabase-provider";
-import { useAuth } from "@/hooks/use-auth";
+import { usePortal } from "@/components/advertiser/portal-gate";
 import {
   FileText,
   Loader2,
@@ -75,7 +74,7 @@ const STATUS_STYLES: Record<InvStatus, string> = {
 
 /* ---------- Printable invoice document ---------- */
 
-function InvoiceDoc({ invoice, onClose }: { invoice: ClientInvoice; onClose: () => void }) {
+function InvoiceDoc({ invoice, clientName, onClose }: { invoice: ClientInvoice; clientName: string; onClose: () => void }) {
   const subtotal = invoice.subtotal ?? round2(invoice.items.reduce((s, i) => s + i.line_total, 0));
   const total = invoice.total ?? subtotal;
   return (
@@ -109,6 +108,7 @@ function InvoiceDoc({ invoice, onClose }: { invoice: ClientInvoice; onClose: () 
 
         <div className="mt-6 flex items-start justify-between text-sm">
           <div>
+            <p className="mb-3 text-base font-semibold text-zinc-900">{clientName}</p>
             <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Reference</p>
             <p className="mt-1 font-medium text-zinc-800">{invoice.title || invoice.deal?.title || invoice.invoice_number}</p>
           </div>
@@ -163,32 +163,29 @@ function InvoiceDoc({ invoice, onClose }: { invoice: ClientInvoice; onClose: () 
 
 export default function PortalInvoicesPage() {
   const { supabase } = useSupabase();
-  const { user, isLoading: authLoading } = useAuth();
-  const [loading, setLoading] = useState(true);
+  const { client } = usePortal();
+  const [failed, setFailed] = useState(false);
+  const [isLoading, setLoading] = useState(true);
   const [invoices, setInvoices] = useState<ClientInvoice[]>([]);
   const [selected, setSelected] = useState<ClientInvoice | null>(null);
 
   useEffect(() => {
-    if (!user) {
-      setLoading(false);
-      return;
-    }
     let active = true;
     void (async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("sales_invoices")
         .select(
           "id, invoice_number, status, subtotal, total, issue_date, due_date, title, deal:sales_deals(title), items:sales_invoice_items(id, description, qty, unit_price, line_total)",
         )
+        .eq("client_id", client.id)
         .order("issue_date", { ascending: false });
       if (!active) return;
+      setFailed(!!error);
       setInvoices((data ?? []) as unknown as ClientInvoice[]);
       setLoading(false);
     })();
     return () => { active = false; };
-  }, [user, supabase]);
-
-  const isLoading = authLoading || loading;
+  }, [client.id, supabase]);
 
   const totalInvoiced = invoices.reduce((s, i) => s + (i.total ?? 0), 0);
   const paidTotal = invoices.filter((i) => i.status === "paid").reduce((s, i) => s + (i.total ?? 0), 0);
@@ -197,33 +194,13 @@ export default function PortalInvoicesPage() {
   if (selected) {
     return (
       <div className="space-y-8">
-        <InvoiceDoc invoice={selected} onClose={() => setSelected(null)} />
+        <InvoiceDoc invoice={selected} clientName={client.name} onClose={() => setSelected(null)} />
       </div>
     );
   }
 
   return (
     <div className="space-y-8">
-      {/* Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-background via-amber-950/20 to-background border border-border/30">
-        <div className="relative px-6 py-10 sm:px-10 sm:py-14">
-          <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-amber-700 shadow-xl">
-              <FileText className="h-7 w-7 text-white" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <Link href="/advertise/portal" className="text-muted-foreground hover:text-foreground text-sm transition-colors">Portal</Link>
-                <span className="text-foreground/20">/</span>
-                <span className="text-foreground text-sm font-medium">Invoices</span>
-              </div>
-              <h1 className="text-3xl font-bold text-foreground">Invoices</h1>
-              <p className="text-muted-foreground mt-1">View and print invoices issued to your account.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
       {isLoading && (
         <div className="flex items-center justify-center py-20">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -231,15 +208,11 @@ export default function PortalInvoicesPage() {
         </div>
       )}
 
-      {!isLoading && !user && (
-        <div className="rounded-xl border border-border bg-card p-6 sm:p-8 text-center">
-          <p className="text-muted-foreground text-sm">
-            Please <Link href="/login" className="text-[#f59e0b] hover:underline">sign in</Link> to view invoices.
-          </p>
-        </div>
+      {!isLoading && failed && (
+        <p role="alert" className="py-10 text-sm text-muted-foreground">We could not load your invoices. Refresh the page to try again.</p>
       )}
 
-      {!isLoading && user && (
+      {!isLoading && !failed && (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
             {[
@@ -311,13 +284,6 @@ export default function PortalInvoicesPage() {
         </>
       )}
 
-      <div className="flex justify-center">
-        <Button asChild variant="ghost" className="text-muted-foreground hover:text-foreground">
-          <Link href="/advertise/portal">
-            <ArrowLeft className="h-4 w-4 mr-1.5" /> Back to Portal
-          </Link>
-        </Button>
-      </div>
     </div>
   );
 }

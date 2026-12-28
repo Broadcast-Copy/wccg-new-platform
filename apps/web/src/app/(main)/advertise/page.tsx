@@ -4,6 +4,8 @@ import { Megaphone, BarChart3, Users, Radio, Target, TrendingUp, ArrowRight, Pac
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import { toast } from "sonner";
+import { useSupabase } from "@/components/providers/supabase-provider";
 import { AD_BUNDLES } from "@/data/bundles";
 import { BundleUpsellCard } from "@/components/sales/bundle-upsell-card";
 
@@ -41,6 +43,7 @@ const benefits = [
 ];
 
 export default function AdvertisePage() {
+  const { supabase } = useSupabase();
   const [formData, setFormData] = useState({
     businessName: "",
     contactName: "",
@@ -52,13 +55,23 @@ export default function AdvertisePage() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
-    setTimeout(() => {
-      setSubmitting(false);
-      setSubmitted(true);
-    }, 1000);
+    const { error } = await supabase.from("ad_inquiries").insert({
+      business_name: formData.businessName.trim(),
+      contact_name: formData.contactName.trim(),
+      email: formData.email.trim(),
+      phone: formData.phone.trim() || null,
+      budget: formData.budget || null,
+      message: formData.message.trim() || null,
+    });
+    setSubmitting(false);
+    if (error) {
+      toast.error("Your message was not sent. Please try again, or call the station.");
+      return;
+    }
+    setSubmitted(true);
   };
 
   const handleReset = () => {
@@ -101,7 +114,7 @@ export default function AdvertisePage() {
       {/* Quick Links */}
       <div className="grid gap-3 sm:grid-cols-3">
         {[
-          { href: "/advertise/portal", label: "Advertiser Portal", desc: "Manage your campaigns" },
+          { href: "/advertise/portal", label: "Advertiser Portal", desc: "Spots aired, requests and invoices" },
           { href: "/advertise/guidelines", label: "Ad Guidelines", desc: "Specs & requirements" },
           { href: "/advertise/media-kit", label: "Media Kit", desc: "Rates & demographics" },
         ].map((link) => (
@@ -138,7 +151,7 @@ export default function AdvertisePage() {
       </div>
 
       {/* Contact Form */}
-      <div className="rounded-xl border border-border bg-card p-6 sm:p-8">
+      <div id="inquiry" className="scroll-mt-24 rounded-xl border border-border bg-card p-6 sm:p-8">
         <h2 className="text-xl font-semibold text-foreground mb-4">Request Advertising Information</h2>
         {submitted ? (
           <div className="text-center py-8">
