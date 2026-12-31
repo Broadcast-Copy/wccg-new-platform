@@ -32,6 +32,7 @@ import {
   ShoppingCart,
   ShoppingBag,
   MapPin,
+  Newspaper,
   type LucideIcon,
 } from "lucide-react";
 import { useSupabase } from "@/components/providers/supabase-provider";
@@ -47,6 +48,7 @@ const streamingChannels = [
 // Full nav links for mobile drawer
 const mobileNavLinks = [
   { href: "/", label: "Home", icon: Home },
+  { href: "/news", label: "Local News", icon: Newspaper },
   { href: "/events", label: "Events", icon: CalendarDays },
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/videos", label: "Watch", icon: Video },
@@ -323,6 +325,7 @@ export default function MainLayout({
             <StreamingMegaMenu />
             {/* Watch — public video wall */}
             <NavLink href="/videos" label="Watch" pathname={pathname} icon={Video} />
+            <NavLink href="/news" label="Local News" pathname={pathname} />
             {/* Support */}
             <NavLink href="/contact" label="Support" pathname={pathname} />
           </nav>
