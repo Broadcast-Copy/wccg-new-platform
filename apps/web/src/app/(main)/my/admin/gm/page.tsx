@@ -7,6 +7,7 @@ import {
   DollarSign,
   Users,
   Radio,
+  TrendingUp,
   ShieldCheck,
   AlertTriangle,
   ChevronRight,
@@ -29,8 +30,6 @@ import { loadSingle } from "@/lib/admin-storage";
 interface GMDashboardData {
   monthlyRevenue: number;
   revenueTarget: number;
-  listenerReach: number;
-  listenerReachPrev: number;
   activeStaff: number;
   totalStaff: number;
   complianceScore: number;
@@ -41,8 +40,6 @@ interface GMDashboardData {
 const SEED_DATA: GMDashboardData = {
   monthlyRevenue: 187500,
   revenueTarget: 200000,
-  listenerReach: 48200,
-  listenerReachPrev: 45800,
   activeStaff: 14,
   totalStaff: 15,
   complianceScore: 96,
@@ -57,12 +54,12 @@ const SEED_DATA: GMDashboardData = {
   alerts: [
     { id: "a1", severity: "critical", message: "FCC License renewal due in 45 days", time: "2026-03-14T08:00:00Z" },
     { id: "a2", severity: "warning", message: "Q1 revenue trailing target by 6.3%", time: "2026-03-14T09:00:00Z" },
-    { id: "a3", severity: "warning", message: "Morning show ratings dipped 0.3 share points", time: "2026-03-13T14:00:00Z" },
     { id: "a4", severity: "info", message: "New partnership lead from Fayetteville Auto Mall", time: "2026-03-13T10:00:00Z" },
   ],
 };
 
 const QUICK_LINKS = [
+  { href: "/my/admin/audience", label: "Audience Growth", icon: TrendingUp, color: "text-blue-400" },
   { href: "/my/admin/gm/revenue", label: "Revenue Tracking", icon: DollarSign, color: "text-emerald-400" },
   { href: "/my/admin/gm/staff", label: "Staff Directory", icon: Users, color: "text-blue-400" },
   { href: "/my/admin/gm/meetings", label: "Meeting Notes", icon: CalendarDays, color: "text-purple-400" },
@@ -93,7 +90,6 @@ export default function GMDashboardPage() {
   if (!mounted || !data) return null;
 
   const revenuePercent = Math.round((data.monthlyRevenue / data.revenueTarget) * 100);
-  const listenerTrend = ((data.listenerReach - data.listenerReachPrev) / data.listenerReachPrev * 100).toFixed(1);
   const maxRevenue = Math.max(...data.revenueTrend.map((r) => Math.max(r.actual, r.target)));
 
   return (
@@ -107,7 +103,7 @@ export default function GMDashboardPage() {
       />
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
           label="Monthly Revenue"
           value={`$${(data.monthlyRevenue / 1000).toFixed(0)}K`}
@@ -116,15 +112,6 @@ export default function GMDashboardPage() {
           bg="bg-emerald-500/10"
           trend={`${revenuePercent}% of $${(data.revenueTarget / 1000).toFixed(0)}K target`}
           trendUp={revenuePercent >= 90}
-        />
-        <StatCard
-          label="Listener Reach"
-          value={data.listenerReach.toLocaleString()}
-          icon={Radio}
-          color="text-blue-400"
-          bg="bg-blue-500/10"
-          trend={`${Number(listenerTrend) >= 0 ? "+" : ""}${listenerTrend}% vs last month`}
-          trendUp={Number(listenerTrend) >= 0}
         />
         <StatCard
           label="Active Staff"
