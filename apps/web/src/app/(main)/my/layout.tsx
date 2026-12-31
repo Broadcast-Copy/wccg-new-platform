@@ -72,6 +72,7 @@ const advertisingItems: NavSection[] = [
       { href: "/my/sales", label: "Sales Dashboard", icon: DollarSign },
       { href: "/my/sales/crm", label: "CRM — Clients", icon: Briefcase },
       { href: "/my/sales/portal", label: "Advertiser Portal", icon: Megaphone },
+      { href: "/my/sales/agencies", label: "Agencies", icon: Briefcase },
       { href: "/my/sales/production-orders", label: "Production Orders", icon: FileText },
       { href: "/my/sales/pipeline", label: "Pipeline", icon: BarChart3 },
       { href: "/my/sales/invoices", label: "Invoices", icon: Receipt },

@@ -392,6 +392,7 @@ export default function MainLayout({
               <nav className="flex flex-col gap-1.5">
                 <Link href="/advertise" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">Become An Advertiser</Link>
                 <Link href="/advertise/portal" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">Advertiser Portal</Link>
+                <Link href="/advertise/agency" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">Agency Portal</Link>
                 <Link href="/advertise/guidelines" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">Advertiser Guidelines</Link>
                 <Link href="/advertise/media-kit" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">WCCG Media Kit</Link>
               </nav>

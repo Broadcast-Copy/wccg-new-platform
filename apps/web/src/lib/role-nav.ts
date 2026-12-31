@@ -192,6 +192,7 @@ export const adminOperationsNav: RoleNavItem[] = [
 export const adminSalesNav: RoleNavItem[] = [
   { href: "/my/sales", label: "Sales Dashboard", icon: BarChart3 },
   { href: "/my/sales/portal", label: "Advertiser Portal", icon: Megaphone },
+  { href: "/my/sales/agencies", label: "Agencies", icon: Briefcase },
   { href: "/my/admin/segments", label: "Audience Segments", icon: Users },
   { href: "/my/admin/inventory", label: "Ad Inventory", icon: Package },
   { href: "/my/admin/advertisers", label: "Advertisers", icon: Briefcase },
