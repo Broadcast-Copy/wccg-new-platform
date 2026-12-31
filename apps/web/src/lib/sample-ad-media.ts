@@ -5,7 +5,8 @@
 import type { Caption } from "@/lib/sample-ad";
 
 const SR = 44100;
-const LEAD_IN = 0.5;
+const LEAD_IN = 1.25; // music alone before the voice
+const TAIL = 1.2; // room for the closing hit after the voice
 export const VIDEO_W = 720;
 export const VIDEO_H = 1280;
 
@@ -29,45 +30,72 @@ export interface Mix {
 
 /** Longest read that still fits a spot of this length. */
 export function longestRead(length: number): number {
-  return length - LEAD_IN - 0.4;
+  return length - LEAD_IN - TAIL;
 }
 
-/** Voice over a ducked music bed. Always exactly `length` seconds when the read fits. */
+/** Gain that brings the sounding parts of a clip to `target` RMS. */
+function levelTo(buffer: AudioBuffer, target: number): number {
+  const x = buffer.getChannelData(0);
+  const win = Math.round(buffer.sampleRate * 0.05);
+  const loud: number[] = [];
+  for (let i = 0; i + win <= x.length; i += win) {
+    let sum = 0;
+    for (let j = i; j < i + win; j++) sum += x[j] * x[j];
+    if (sum / win > 1e-5) loud.push(sum / win); // leave pauses out
+  }
+  if (!loud.length) return 1;
+  return Math.min(8, target / Math.sqrt(loud.reduce((a, b) => a + b, 0) / loud.length));
+}
+
+/** Voice over a finished music bed that ducks under it. Always exactly `length` seconds. */
 export async function mixSpot(voice: AudioBuffer, bed: AudioBuffer | null, length: number): Promise<Mix> {
   const voiceEnd = LEAD_IN + voice.duration;
-  const total = Math.max(length, voiceEnd + 0.4);
-  const ctx = new OfflineAudioContext(2, Math.round(total * SR), SR);
+  const ctx = new OfflineAudioContext(2, Math.round(length * SR), SR);
 
   const limiter = ctx.createDynamicsCompressor();
-  limiter.threshold.value = -3;
-  limiter.ratio.value = 12;
-  limiter.attack.value = 0.003;
-  limiter.release.value = 0.25;
-  limiter.connect(ctx.destination);
+  limiter.threshold.value = -4;
+  limiter.knee.value = 0;
+  limiter.ratio.value = 20;
+  limiter.attack.value = 0.002;
+  limiter.release.value = 0.12;
+  // The browser's compressor adds its own make-up gain, so leave headroom after it.
+  const out = ctx.createGain();
+  out.gain.value = 0.8;
+  limiter.connect(out).connect(ctx.destination);
 
+  // Announcer chain: level, clear out rumble, add presence, even it out.
   const v = ctx.createBufferSource();
   v.buffer = voice;
-  v.connect(limiter);
+  const level = ctx.createGain();
+  level.gain.value = levelTo(voice, 0.14);
+  const rumble = ctx.createBiquadFilter();
+  rumble.type = "highpass";
+  rumble.frequency.value = 70;
+  const presence = ctx.createBiquadFilter();
+  presence.type = "peaking";
+  presence.frequency.value = 4200;
+  presence.Q.value = 1;
+  presence.gain.value = 2.5;
+  const even = ctx.createDynamicsCompressor();
+  even.threshold.value = -22;
+  even.ratio.value = 3.5;
+  even.attack.value = 0.005;
+  even.release.value = 0.09;
+  v.connect(level).connect(rumble).connect(presence).connect(even).connect(limiter);
   v.start(LEAD_IN);
 
   if (bed) {
     const m = ctx.createBufferSource();
     m.buffer = bed;
-    m.loop = true;
     const g = ctx.createGain();
-    const full = 0.35, under = 0.1;
-    const fadeFrom = Math.max(voiceEnd, total - 0.8);
-    const rise = Math.min(fadeFrom, voiceEnd + 0.4);
+    const full = 0.85, under = 0.3;
     g.gain.setValueAtTime(full, 0);
+    g.gain.setValueAtTime(full, LEAD_IN - 0.25);
     g.gain.linearRampToValueAtTime(under, LEAD_IN);
     g.gain.setValueAtTime(under, voiceEnd);
-    if (rise > voiceEnd) g.gain.linearRampToValueAtTime(full, rise);
-    g.gain.setValueAtTime(rise > voiceEnd ? full : under, fadeFrom);
-    g.gain.linearRampToValueAtTime(0.0001, total);
-    m.connect(g);
-    g.connect(limiter);
+    g.gain.linearRampToValueAtTime(full, voiceEnd + 0.2);
+    m.connect(g).connect(limiter);
     m.start(0);
-    m.stop(total);
   }
   return { audio: await ctx.startRendering(), voiceStart: LEAD_IN, voiceDuration: voice.duration };
 }

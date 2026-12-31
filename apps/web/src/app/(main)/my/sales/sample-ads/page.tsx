@@ -10,6 +10,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Loader2, Mic, Save, Video, Wand2 } from "lucide-react";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,16 +25,17 @@ import { base64ToBuffer, decodeAudio, encodeWav, longestRead, mixSpot, recordVid
 interface Client { id: string; name: string; status: string; contact_phone: string | null; website: string | null }
 interface Made { mix: Mix; script: string; length: SampleLength; audio: Blob; audioUrl: string; video: Blob | null; videoUrl: string | null }
 
+// The voices chosen for the station. Keys match the sample-ad-voice function.
 const VOICES = [
-  { id: "en-US-AndrewNeural", label: "Andrew, warm host" },
-  { id: "en-US-ChristopherNeural", label: "Christopher, authoritative" },
-  { id: "en-US-RogerNeural", label: "Roger, deep" },
-  { id: "en-US-AvaNeural", label: "Ava, bright" },
-  { id: "en-US-JennyNeural", label: "Jenny, friendly" },
-  { id: "en-US-MichelleNeural", label: "Michelle, warm" },
+  { id: "jt", label: "JT, younger man" },
+  { id: "dan", label: "Dan, younger man, Southern" },
+  { id: "tpt", label: "TPT, man" },
+  { id: "nelle", label: "Nelle, younger woman" },
+  { id: "mia", label: "Mia, woman" },
 ];
+// Each bed is a finished 15 or 30 with its own ending: /commercial-beds/<id>-<length>.mp3
 const BEDS = [
-  { id: "uplift", label: "Uplift" }, { id: "chill", label: "Chill" }, { id: "drive", label: "Drive" }, { id: "", label: "No music" },
+  { id: "bounce", label: "Bounce" }, { id: "cookout", label: "Cookout" }, { id: "", label: "No music" },
 ];
 const EMPTY: SampleFacts = { business: "", sells: "", detail: "", offer: "", where: "", phone: "", website: "" };
 const inputClass = "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#74ddc7]/40";
@@ -47,7 +49,7 @@ export default function SampleAdsPage() {
   const [length, setLength] = useState<SampleLength>(30);
   const [script, setScript] = useState("");
   const [voice, setVoice] = useState(VOICES[0].id);
-  const [bed, setBed] = useState("uplift");
+  const [bed, setBed] = useState("bounce");
   const [color, setColor] = useState("#74ddc7");
   const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
   const [made, setMade] = useState<Made | null>(null);
@@ -92,29 +94,33 @@ export default function SampleAdsPage() {
     try { await job(); } catch (e) { setError((e as Error).message || "Something went wrong. Try again."); } finally { setBusy(null); }
   };
 
-  const readScript = async (rate: number): Promise<AudioBuffer> => {
-    const { data, error: err } = await supabase.functions.invoke<{ audio_b64?: string; error?: string }>("produce-voice", {
-      body: { text: speakable(script), voice, rate: `+${rate}%`, pitch: "+0Hz", volume: "+0%" },
+  const readScript = async (speed: number): Promise<AudioBuffer> => {
+    const { data, error: err } = await supabase.functions.invoke<{ audio_b64?: string; error?: string }>("sample-ad-voice", {
+      body: { text: speakable(script), voice, speed },
     });
-    if (err || !data?.audio_b64) throw new Error("The voice could not be made. Wait a minute and try again.");
+    if (err || !data?.audio_b64) {
+      const said = err instanceof FunctionsHttpError ? ((await err.context.json().catch(() => null)) as { error?: string } | null)?.error : null;
+      throw new Error(said || "The voice could not be made. Wait a minute and try again.");
+    }
     return decodeAudio(base64ToBuffer(data.audio_b64));
   };
 
   const makeSpot = () => run("Recording the voice…", async () => {
     setSaved(null); setMade(null);
     const room = longestRead(length);
-    let read = await readScript(0);
+    let read = await readScript(1);
     if (read.duration > room) {
       // Up to 15% faster still sounds natural. Past that, the script is too long.
       const faster = Math.ceil((read.duration / room - 1) * 100) + 1;
       if (faster > 15) throw new Error(`This script runs ${Math.round(read.duration)} seconds. Shorten it to fit ${length}.`);
       setBusy("Tightening the read to fit…");
-      read = await readScript(faster);
+      read = await readScript(1 + faster / 100);
+      if (read.duration > room) throw new Error(`This script is a little too long. Shorten it to fit ${length}.`);
     }
     setBusy("Mixing with music…");
     let music: AudioBuffer | null = null;
     if (bed) {
-      const res = await fetch(`${getBasePath()}/commercial-beds/${bed}.mp3`);
+      const res = await fetch(`${getBasePath()}/commercial-beds/${bed}-${length}.mp3`);
       if (!res.ok) throw new Error("The music did not load. Try again, or choose No music.");
       music = await decodeAudio(await res.arrayBuffer());
     }
@@ -215,7 +221,7 @@ export default function SampleAdsPage() {
             </div>
             <div>
               <Label htmlFor="script" className="mb-1">Script</Label>
-              <Textarea id="script" rows={6} maxLength={1200} value={script} onChange={(e) => { setScript(e.target.value); setMade(null); setSaved(null); }}
+              <Textarea id="script" rows={6} maxLength={800} value={script} onChange={(e) => { setScript(e.target.value); setMade(null); setSaved(null); }}
                 placeholder="Fill in the business name and what they sell, then choose Write script. You can edit every word." />
               {script && <p className="mt-1 text-xs text-muted-foreground">About {Math.round(seconds)} seconds when read. {seconds > longestRead(length) * 1.1 ? `That may be too long for ${length}.` : `Music fills the rest of the ${length}.`}</p>}
             </div>
