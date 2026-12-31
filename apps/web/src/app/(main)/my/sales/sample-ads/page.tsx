@@ -27,10 +27,10 @@ interface Made { mix: Mix; script: string; length: SampleLength; audio: Blob; au
 
 // The voices chosen for the station. Keys match the sample-ad-voice function.
 const VOICES = [
+  { id: "nelle", label: "Nelle, younger woman" },
   { id: "jt", label: "JT, younger man" },
   { id: "dan", label: "Dan, younger man, Southern" },
   { id: "tpt", label: "TPT, man" },
-  { id: "nelle", label: "Nelle, younger woman" },
   { id: "mia", label: "Mia, woman" },
 ];
 // Each bed is a finished 15 or 30 with its own ending: /commercial-beds/<id>-<length>.mp3
