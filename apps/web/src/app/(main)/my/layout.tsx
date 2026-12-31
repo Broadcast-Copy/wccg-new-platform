@@ -114,6 +114,7 @@ const gmItems: NavItem[] = [
   { href: "/my/admin/gm/revenue", label: "Revenue", icon: DollarSign },
   { href: "/my/admin/gm/staff", label: "Staff Directory", icon: Building2 },
   { href: "/my/admin/gm/meetings", label: "Meeting Notes", icon: FileText },
+  { href: "/my/admin/audience", label: "Audience Growth", icon: BarChart3 },
   { href: "/my/admin/gm/ratings", label: "Ratings", icon: BarChart3 },
   { href: "/my/admin/gm/competitors", label: "Competitors", icon: Radio },
   { href: "/my/admin/gm/goals", label: "Strategic Goals", icon: Star },
@@ -177,6 +178,7 @@ function getRoleItems(flags: {
       label: "Administration",
       items: [
         { href: "/my/admin/campaigns", label: "Campaigns", icon: Megaphone },
+        { href: "/my/admin/audience", label: "Audience Growth", icon: BarChart3 },
         { href: "/my/admin/reports", label: "Reports", icon: BarChart3 },
         { href: "/my/admin/programming", label: "Programming", icon: Radio },
         { href: "/my/events", label: "Events Manager", icon: CalendarDays },
