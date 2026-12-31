@@ -35,6 +35,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -51,6 +52,9 @@ BRIDGE_COMMIT = "2111fe00a5ddb12741f8aeb79363661addc3cd86"
 BRIDGE_PATH = "scripts/sync-dj-drops.py"
 
 NO_WINDOW = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0  # callers run under pythonw
+NORMAL_PRIORITY = subprocess.NORMAL_PRIORITY_CLASS if os.name == "nt" else 0
+HISTORY_TIMEOUT = 60   # seconds for one `git show`
+HISTORY_TRIES = 3
 _bridge_cache = {}
 
 
@@ -139,20 +143,33 @@ def _git():
 
 def legacy_from_history(commit=None, path=None, repo=None):
     """The retired secret from `git show <commit>:<path>` (a module-level
-    `SECRET = ...` assignment, parsed - never executed), or None. Cached."""
+    `SECRET = ...` assignment, parsed - never executed), or None.
+
+    The callers are Scheduled Tasks at below-normal priority: on a busy PC git can
+    stall past a short timeout, so it runs at normal priority and gets HISTORY_TRIES
+    attempts. Only a value is cached - a failure must not stick to the long-running
+    gmail-watcher until its next restart (2026-12-31)."""
     commit, path, repo = commit or BRIDGE_COMMIT, path or BRIDGE_PATH, repo or REPO
     key = (commit, path, repo)
-    if key not in _bridge_cache:
-        value = None
+    if key in _bridge_cache:
+        return _bridge_cache[key]
+    for attempt in range(HISTORY_TRIES):
+        if attempt:
+            time.sleep(5)
         try:
-            r = subprocess.run([_git(), "-C", repo, "show", f"{commit}:{path}"],
-                               capture_output=True, timeout=20, creationflags=NO_WINDOW)
-            if r.returncode == 0:
-                value = legacy_constant_from_source(r.stdout.decode("utf-8", "replace"))
+            r = subprocess.run([_git(), "-C", repo, "show", f"{commit}:{path}"], capture_output=True,
+                               timeout=HISTORY_TIMEOUT, creationflags=NO_WINDOW | NORMAL_PRIORITY)
+        except subprocess.TimeoutExpired:
+            continue
         except (OSError, subprocess.SubprocessError):
-            value = None
-        _bridge_cache[key] = value
-    return _bridge_cache[key]
+            return None
+        if r.returncode != 0:
+            return None  # git answered: the commit or path is not there, a retry won't help
+        value = legacy_constant_from_source(r.stdout.decode("utf-8", "replace"))
+        if value:
+            _bridge_cache[key] = value
+        return value
+    return None
 
 
 def legacy_constant_from_source(text):

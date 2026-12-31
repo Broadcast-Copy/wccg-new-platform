@@ -8,10 +8,12 @@ studio-sync ingest). No network, no Gmail, nothing written outside a temp dir.
 import importlib.util
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
 from datetime import date, datetime
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -402,6 +404,38 @@ class SecretLookup(unittest.TestCase):
         self.assertRegex(value or "", r"^[0-9a-f]{40}$")                    # the retired shared secret
         with open(os.path.join(HERE, "sync-dj-drops.py"), encoding="utf-8") as fh:
             self.assertNotIn(value, fh.read())                              # ...no longer in the tree
+
+    def _history(self, outcomes):
+        """legacy_from_history() with git answering `outcomes` in turn; returns (lookup, calls)."""
+        calls = []
+
+        def fake_run(cmd, **kw):
+            calls.append(kw)
+            out = outcomes[min(len(calls), len(outcomes)) - 1]
+            if isinstance(out, Exception):
+                raise out
+            return subprocess.CompletedProcess(cmd, 0, out, b"")
+        patches = [mock.patch.object(studio_sync_secret.subprocess, "run", fake_run),
+                   mock.patch.object(studio_sync_secret.time, "sleep", lambda s: None),
+                   mock.patch.dict(studio_sync_secret._bridge_cache, clear=True)]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+        return (lambda: studio_sync_secret.legacy_from_history("c", "p", "r")), calls
+
+    def test_history_lookup_retries_a_slow_git(self):
+        slow = subprocess.TimeoutExpired("git", 1)
+        look, calls = self._history([slow, slow, b'SECRET = "test-value"'])
+        self.assertEqual(look(), "test-value")
+        self.assertEqual(look(), "test-value")
+        self.assertEqual(len(calls), 3)                                     # the success is cached
+        self.assertGreaterEqual(calls[0]["timeout"], 60)
+
+    def test_history_failure_is_not_remembered(self):
+        slow = subprocess.TimeoutExpired("git", 1)
+        look, calls = self._history([slow] * studio_sync_secret.HISTORY_TRIES + [b'SECRET = "test-value"'])
+        self.assertIsNone(look())
+        self.assertEqual(look(), "test-value")                              # a long-running caller recovers
 
     def test_file_then_env(self):
         self.write(studio_sync_secret.FILE, "from-file\n")
