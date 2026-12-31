@@ -927,6 +927,19 @@ def tn_session():
     return s
 
 
+def tn_transfer_data(page):
+    """The transfer's JSON ({metadata, available, locked, ...}) from a /dl/ page. Since
+    2026-11-10 it is inside the page's self.__next_f.push([1,"..."]) chunks; before that
+    it was the __NEXT_DATA__ script. Raises when neither holds it."""
+    m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', page, re.S)
+    if m:
+        return json.loads(m.group(1))["props"]["pageProps"]["transferData"]
+    chunks = re.findall(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)', page)
+    flight = "".join(json.loads(c) for c in chunks)
+    at = flight.index('"data":{"metadata":') + len('"data":')
+    return json.JSONDecoder().raw_decode(flight[at:])[0]
+
+
 def tn_metadata(sess, url):
     """A TransferNow pack's file list from the /dl/ page's __NEXT_DATA__ JSON — no
     browser, nothing downloaded. /dl/<slug> redirects to /en/cld?utm_source=<id>."""
@@ -941,9 +954,8 @@ def tn_metadata(sess, url):
         raise PackError("TransferNow link not found")
     if r.status_code != 200:
         raise PackRetry(f"TransferNow page HTTP {r.status_code}")
-    m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', r.text, re.S)
     try:
-        td = json.loads(m.group(1))["props"]["pageProps"]["transferData"]
+        td = tn_transfer_data(r.text)
         md = td["metadata"]
         tid = md["transferId"]
     except Exception:

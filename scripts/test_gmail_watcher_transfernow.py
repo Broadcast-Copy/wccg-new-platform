@@ -6,6 +6,7 @@ studio-sync ingest). No network, no Gmail, nothing written outside a temp dir.
     python scripts/test_gmail_watcher_transfernow.py
 """
 import importlib.util
+import json
 import os
 import sys
 import tempfile
@@ -198,6 +199,26 @@ class IngestShaping(unittest.TestCase):
         self.assertTrue(gw.ingest_needed({"status": "rejected", "checksum_sha256": sha, "storage_path": path}, sha, path))
         self.assertTrue(gw.ingest_needed({"status": "published", "checksum_sha256": sha, "storage_path": path + "x"}, sha, path))
         self.assertTrue(gw.ingest_needed({"status": "published", "checksum_sha256": "cd" * 32, "storage_path": path}, sha, path))
+
+
+class TransferPage(unittest.TestCase):
+    """The /dl/ page changed on 2026-11-10; both layouts must read the same."""
+    TD = {"metadata": {"transferId": "T1", "files": [{"id": "a", "name": 'hh "x", 1 (27).mp3', "size": 5}]},
+          "available": True, "locked": False}
+
+    def test_current_page_split_across_chunks(self):
+        flight = '43:["$",{"data":' + json.dumps(self.TD) + ',"start":false}]\n'
+        cut = len(flight) // 2
+        page = "".join(f"<script>self.__next_f.push([1,{json.dumps(c)}])</script>" for c in (flight[:cut], flight[cut:]))
+        self.assertEqual(gw.tn_transfer_data(page), self.TD)
+
+    def test_earlier_page(self):
+        body = json.dumps({"props": {"pageProps": {"transferData": self.TD}}})
+        self.assertEqual(gw.tn_transfer_data(f'<script id="__NEXT_DATA__" type="application/json">{body}</script>'), self.TD)
+
+    def test_unknown_page_raises(self):
+        with self.assertRaises(Exception):
+            gw.tn_transfer_data("<html></html>")
 
 
 class Links(unittest.TestCase):
