@@ -113,12 +113,13 @@ interface Invoice {
 // Constants
 // ---------------------------------------------------------------------------
 
+// Weekday rates from the station rate card, data/rate-card.ts.
 const DAYPARTS: DaypartConfig[] = [
-  { id: "morning_drive", label: "Morning Drive", startHour: 6, endHour: 10, defaultRate: 75 },
+  { id: "morning_drive", label: "Morning Drive", startHour: 6, endHour: 10, defaultRate: 60 },
   { id: "midday", label: "Midday", startHour: 10, endHour: 15, defaultRate: 50 },
-  { id: "afternoon_drive", label: "Afternoon Drive", startHour: 15, endHour: 19, defaultRate: 65 },
-  { id: "evening", label: "Evening", startHour: 19, endHour: 24, defaultRate: 40 },
-  { id: "overnight", label: "Overnight", startHour: 0, endHour: 6, defaultRate: 25 },
+  { id: "afternoon_drive", label: "Afternoon Drive", startHour: 15, endHour: 19, defaultRate: 40 },
+  { id: "evening", label: "Evening", startHour: 19, endHour: 24, defaultRate: 30 },
+  { id: "overnight", label: "Overnight", startHour: 0, endHour: 6, defaultRate: 15 },
 ];
 
 const PROMOTIONS_RATE_PER_WEEK = 150;

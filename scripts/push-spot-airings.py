@@ -52,7 +52,8 @@ def read_day(day):
         with urllib.request.urlopen(f"{LIBRARY}/api/reports/spotplay-file?date={day}", timeout=60) as r:
             if r.headers.get("X-SpotPlay-Closed") != "true":
                 return None
-            return parse(r.read().decode("cp1252"), day)
+            # An empty file is a missing record, not a day without spots.
+            return parse(r.read().decode("cp1252"), day) or None
     except urllib.error.HTTPError as e:
         if e.code in (400, 404):  # before the cutover, or no on-air record
             return None

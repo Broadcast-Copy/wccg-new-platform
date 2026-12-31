@@ -24,6 +24,7 @@ const sections = [
     title: "Community",
     icon: Users2,
     links: [
+      { label: "Local News", href: "/news" },
       { label: "Events & Tickets", href: "/events" },
       { label: "Contests", href: "/contests" },
       { label: "Community Directory", href: "/community" },
