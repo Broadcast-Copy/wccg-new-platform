@@ -9,6 +9,9 @@ A FILE is either
          (social numbers; a "grain" column of day/month is allowed)
   .csv   stream,date,sessions,unique_listeners,listening_hours,peak_concurrent
          (daily stream totals; empty cells are skipped, not sent as 0)
+         A "month" column (2026-09) in place of "date" makes a row monthly,
+         and "avg_listeners_per_play" is the average number of people on at a
+         time. A file with no "stream" column is the main 104.5 stream.
 
 Sending a day again replaces it, so running twice is safe. Totals only: no
 listener, address or account. AIRSUITE_STATION_KEY holds the station's key; it
@@ -25,8 +28,11 @@ import urllib.request
 SUPABASE = "https://irjiqbmoohklagdegezz.supabase.co"
 PUBLISHABLE_KEY = "sb_publishable_w9EytFGBM7mEvefmGhsZ9w_bXbmNjQ4"  # public client key
 CSV_METRICS = {"sessions": "sessions", "unique_listeners": "listeners",
-               "listening_hours": "hours", "peak_concurrent": "peak"}
+               "listening_hours": "hours", "peak_concurrent": "peak",
+               "avg_listeners_per_play": "average"}
 STREAMS = {"stream_wccg", "stream_hot", "stream_vibe", "stream_soul", "stream_yard", "stream_mixsquad"}
+SHORT = {"hot": "stream_hot", "vibe": "stream_vibe", "soul": "stream_soul", "yard": "stream_yard",
+         "mixxsquadd": "stream_mixsquad"}
 
 
 def read(path):
@@ -37,14 +43,18 @@ def read(path):
     rows = []
     with open(path, encoding="utf-8-sig", newline="") as f:
         for r in csv.DictReader(f):
-            if r["stream"] not in STREAMS:
-                raise ValueError(f"unknown stream {r['stream']!r}")
-            if not re.fullmatch(r"\d{4}-\d\d-\d\d", r["date"]):
-                raise ValueError(f"bad date {r['date']!r}")
+            stream = r.get("stream", "stream_wccg")
+            stream = SHORT.get(stream, stream)
+            if stream not in STREAMS:
+                raise ValueError(f"unknown stream {stream!r}")
+            grain = "month" if r.get("month") else "day"
+            day = f"{r['month']}-01" if grain == "month" else r["date"]
+            if not re.fullmatch(r"\d{4}-\d\d-\d\d", day):
+                raise ValueError(f"bad date {day!r}")
             for column, metric in CSV_METRICS.items():
                 if (r.get(column) or "").strip():
-                    rows.append({"channel": r["stream"], "metric": metric, "day": r["date"],
-                                 "value": float(r[column])})
+                    rows.append({"channel": stream, "metric": metric, "grain": grain,
+                                 "day": day, "value": float(r[column])})
     return rows
 
 

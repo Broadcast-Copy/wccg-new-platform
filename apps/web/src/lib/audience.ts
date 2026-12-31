@@ -5,7 +5,7 @@
  * A gap stays a gap: a period with no data is null, never 0.
  */
 
-export type Metric = "followers" | "views" | "posts" | "sessions" | "listeners" | "hours" | "peak";
+export type Metric = "followers" | "views" | "posts" | "sessions" | "listeners" | "hours" | "peak" | "average";
 export interface Series {
   channel: string;
   metric: Metric;
@@ -29,8 +29,8 @@ const fmt = (day: string, o: Intl.DateTimeFormatOptions) =>
 export const shortDay = (day: string) => fmt(day, { month: "short", day: "numeric" });
 export const longDay = (day: string) => fmt(day, { month: "short", day: "numeric", year: "numeric" });
 
-/** Days for 30 days, 7-day blocks for about 90 days, calendar months for a year. */
-export function buckets(range: Range, end: string): Bucket[] {
+/** Days for 30 days, 7-day blocks for about 90 days, calendar months for a year (or `months` of them). */
+export function buckets(range: Range, end: string, months = 12): Bucket[] {
   if (range === "30d") {
     return Array.from({ length: 30 }, (_, i) => {
       const d = addDays(end, i - 29);
@@ -45,9 +45,9 @@ export function buckets(range: Range, end: string): Bucket[] {
     });
   }
   const [y, m] = end.split("-").map(Number);
-  return Array.from({ length: 12 }, (_, i) => {
-    const start = new Date(Date.UTC(y, m - 12 + i, 1)).toISOString().slice(0, 10);
-    const last = new Date(Date.UTC(y, m - 11 + i, 0)).toISOString().slice(0, 10);
+  return Array.from({ length: months }, (_, i) => {
+    const start = new Date(Date.UTC(y, m - months + i, 1)).toISOString().slice(0, 10);
+    const last = new Date(Date.UTC(y, m - months + 1 + i, 0)).toISOString().slice(0, 10);
     return { start, end: last > end ? end : last, label: fmt(start, { month: "short", year: "numeric" }) };
   });
 }
@@ -82,16 +82,6 @@ export function previousSum(points: Points, start: string, end: string): number 
   const from = addDays(start, -n);
   const covered = points.filter(([d]) => d >= from && d < start).length;
   return covered >= n * 0.9 ? sum(points, from, addDays(start, -1)) : null;
-}
-
-/** Listening hours spread over the days that have data: people on at a time. */
-export function averageListeners(hours: Points, start: string, end: string): number | null {
-  const inside = hours.filter(([d]) => d >= start && d <= end);
-  return inside.length ? inside.reduce((s, [, v]) => s + v, 0) / (inside.length * 24) : null;
-}
-
-export function percentChange(now: number | null, before: number | null): number | null {
-  return now === null || !before ? null : ((now - before) / before) * 100;
 }
 
 export const signed = (n: number) =>

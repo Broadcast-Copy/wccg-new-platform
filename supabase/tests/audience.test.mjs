@@ -66,7 +66,7 @@ eq("a net loss is negative", A.netChange(p, "2026-12-01", "2026-12-01"), -2);
 eq("a period without data is a gap, not 0", A.netChange(p, "2026-12-02", "2026-12-02"), null);
 eq("no earlier level means no change is claimed", A.netChange(p, "2026-11-29", "2026-11-30"), null);
 eq("a sum over nothing is a gap", A.sum(p, "2026-10-01", "2026-10-31"), null);
-eq("48 hours over 2 days is one person on at a time", A.averageListeners([["2026-12-01", 20], ["2026-12-02", 28]], "2026-12-01", "2026-12-02"), 1);
+eq("24 months back from December 2026 starts January 2025", A.buckets("12m", "2026-12-30", 24)[0].start, "2025-01-01");
 eq("a half-covered earlier period is not compared", A.previousSum(p, "2026-12-03", "2026-12-06"), null);
 const m = A.buckets("12m", "2026-12-30");
 eq("12 calendar months", [m.length, m[0].start, m[1].end, m[11].end], [12, "2026-01-01", "2026-02-28", "2026-12-30"]);

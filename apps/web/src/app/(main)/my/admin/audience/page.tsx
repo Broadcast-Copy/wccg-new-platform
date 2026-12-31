@@ -14,7 +14,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { TrendChart, type Mark } from "@/components/audience/charts";
 import { Button } from "@/components/ui/button";
 import {
-  addDays, averageListeners, buckets, levelAt, longDay, netChange, percentChange, previousSum, signed, sum,
+  addDays, buckets, levelAt, longDay, netChange, previousSum, signed, sum,
   type Bucket, type Metric, type Range, type Series,
 } from "@/lib/audience";
 import { STATIONS } from "@/lib/stations";
@@ -31,6 +31,8 @@ const RANGES: { id: Range; label: string; per: string }[] = [
   { id: "90d", label: "Last 13 weeks", per: "per week" },
   { id: "12m", label: "Last 12 months", per: "per month" },
 ];
+const FLAGSHIP = "stream_wccg";
+const one = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
 const whole = (n: number) => Math.round(n).toLocaleString("en-US");
 
 export default function AudiencePage() {
@@ -71,11 +73,13 @@ export default function AudiencePage() {
   const social = SOCIAL.filter((s) => find(s.id, "followers").length > 0);
   const listenEnd = lastDay(STATIONS.map((s) => s.id));
   const listenBuckets = listenEnd ? buckets(range, listenEnd) : [];
-  const streams = STATIONS.map((s) => ({
-    ...s,
-    daily: find(s.id, "hours"),
-    monthly: find(s.id, "hours", "month"),
-  }));
+  const streams = STATIONS.filter((s) => s.id !== FLAGSHIP);
+  // The main stream's host reports by month, and only an average.
+  const main = find(FLAGSHIP, "average", "month");
+  const mainEnd = [listenEnd, main[main.length - 1]?.[0]].filter((d) => d !== undefined).sort().pop();
+  const mainBuckets = main.length ? buckets("12m", mainEnd!, 24) : [];
+  const mainMarks = marks(mainBuckets, (b) => sum(main, b.start, b.end));
+  const [before, latest] = [main[main.length - 2], main[main.length - 1]];
 
   return (
     <div className="space-y-8 pb-12">
@@ -187,48 +191,68 @@ export default function AudiencePage() {
             <p className="max-w-3xl text-sm text-muted-foreground">
               People listening on the internet streams. This does not include anyone listening on an FM radio.
             </p>
+            {latest ? (
+              <article className="min-w-0 space-y-5 rounded-xl border border-border bg-card p-5">
+                <Headline
+                  name={STATIONS.find((s) => s.id === FLAGSHIP)!.name}
+                  value={one(latest[1])}
+                  unit={`listening at a time in ${month(latest[0])}`}
+                  delta={before ? Math.round((latest[1] - before[1]) * 10) / 10 : null}
+                  note={before ? `since ${month(before[0])}` : ""}
+                />
+                {table ? (
+                  <Table
+                    heads={["Month", "Average listeners"]}
+                    rows={mainMarks.map((m) => [m.label, m.value === null ? "No data" : one(m.value)])}
+                  />
+                ) : (
+                  <Plot title="Average listeners at a time, last 24 months">
+                    <TrendChart kind="columns" title="Average listeners at a time" format={one} marks={mainMarks} />
+                  </Plot>
+                )}
+                <p className="max-w-3xl text-xs text-muted-foreground">
+                  Worked out from the stream host&apos;s monthly song reports: the average number of people connected while a
+                  song played. Months without a report show no data, and some reports cover only part of a month.
+                </p>
+              </article>
+            ) : (
+              <NoHistory name={STATIONS.find((s) => s.id === FLAGSHIP)!.name} />
+            )}
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {streams.map((s) => {
-                const monthlyOnly = s.daily.length === 0 && s.monthly.length > 0;
-                const months = monthlyOnly ? buckets("12m", listenEnd ?? s.monthly[s.monthly.length - 1][0]) : [];
-                const use = monthlyOnly ? months : listenBuckets;
-                const points = monthlyOnly ? s.monthly : s.daily;
-                if (points.length === 0 || use.length === 0) {
-                  return (
-                    <article key={s.id} className="rounded-xl border border-border bg-card p-5">
-                      <h3 className="text-sm font-semibold text-foreground">{s.name}</h3>
-                      <p className="mt-2 text-sm text-muted-foreground">No listening history has been recorded for this stream.</p>
-                    </article>
-                  );
-                }
-                const start = use[0].start;
-                const end = use[use.length - 1].end;
-                const hours = marks(use, (b) => sum(points, b.start, b.end));
-                const total = sum(points, start, end);
-                const avg = monthlyOnly ? null : averageListeners(points, start, end);
-                const trend = monthlyOnly ? null : percentChange(total, previousSum(points, start, end));
+                const sessions = find(s.id, "sessions");
+                if (sessions.length === 0) return <NoHistory key={s.id} name={s.name} />;
+                const start = listenBuckets[0].start;
+                const total = sum(sessions, start, listenEnd!);
+                const earlier = previousSum(sessions, start, listenEnd!);
+                const hours = sum(find(s.id, "hours"), start, listenEnd!);
+                const perBucket = marks(listenBuckets, (b) => sum(sessions, b.start, b.end));
                 return (
                   <article key={s.id} className="min-w-0 space-y-5 rounded-xl border border-border bg-card p-5">
                     <Headline
                       name={s.name}
-                      value={avg === null ? cell(total) : avg.toLocaleString("en-US", { maximumFractionDigits: 1 })}
-                      unit={avg === null ? "listening hours" : "listening at a time, on average"}
-                      delta={trend}
-                      suffix="%"
-                      note="hours vs the period before"
+                      value={cell(total)}
+                      unit={total === 1 ? "listening session" : "listening sessions"}
+                      delta={total === null || earlier === null ? null : total - earlier}
+                      note="vs the period before"
                     />
                     {table ? (
                       <Table
-                        heads={["Period", "Hours"]}
-                        rows={use.map((b, i) => [b.label, cell(hours[i].value)])}
+                        heads={["Period", "Sessions", "Hours"]}
+                        rows={listenBuckets.map((b, i) => {
+                          const h = sum(find(s.id, "hours"), b.start, b.end);
+                          return [b.label, cell(perBucket[i].value), h === null ? "No data" : one(h)];
+                        })}
                       />
                     ) : (
-                      <Plot title={`Listening hours ${monthlyOnly ? "per month" : per}`}>
-                        <TrendChart kind="columns" title={`${s.name} listening hours`} format={(n) => `${whole(n)} hours`} marks={hours} />
+                      <Plot title={`Listening sessions ${per}`}>
+                        <TrendChart kind="columns" title={`${s.name} listening sessions ${per}`} format={whole} marks={perBucket} />
                       </Plot>
                     )}
                     <p className="text-xs text-muted-foreground">
-                      {monthlyOnly ? "Monthly reports" : "Records"} from {longDay(points[0][0])} to {longDay(points[points.length - 1][0])}.
+                      {hours !== null && `${one(hours)} hours of listening in this period. `}
+                      Records from {longDay(sessions[0][0])} to {longDay(sessions[sessions.length - 1][0])}. Sessions under a
+                      minute, bots and the station&apos;s own connections are left out.
                     </p>
                   </article>
                 );
@@ -251,6 +275,8 @@ export default function AudiencePage() {
 
 const marks = (list: Bucket[], value: (b: Bucket) => number | null): Mark[] =>
   list.map((b) => ({ label: b.label, value: value(b) }));
+const month = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
 const cell = (n: number | null) => (n === null ? "No data" : whole(n));
 
 function SectionTitle({ title, note }: { title: string; note?: string }) {
@@ -259,6 +285,15 @@ function SectionTitle({ title, note }: { title: string; note?: string }) {
       <h2 className="text-lg font-semibold text-foreground">{title}</h2>
       {note && <p className="text-xs text-muted-foreground">{note}</p>}
     </div>
+  );
+}
+
+function NoHistory({ name }: { name: string }) {
+  return (
+    <article className="rounded-xl border border-border bg-card p-5">
+      <h3 className="text-sm font-semibold text-foreground">{name}</h3>
+      <p className="mt-2 text-sm text-muted-foreground">No listening history has been recorded for this stream.</p>
+    </article>
   );
 }
 
@@ -275,15 +310,14 @@ function Plot({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-function Headline({ name, value, unit, delta, suffix = "", note }: {
+function Headline({ name, value, unit, delta, note }: {
   name: string;
   value: string;
   unit: string;
   delta: number | null;
-  suffix?: string;
   note: string;
 }) {
-  const shown = delta === null ? null : Math.round(delta);
+  const shown = delta;
   const Icon = !shown ? Minus : shown > 0 ? ArrowUp : ArrowDown;
   return (
     <div>
@@ -297,7 +331,7 @@ function Headline({ name, value, unit, delta, suffix = "", note }: {
         ) : (
           <>
             <Icon className={`h-4 w-4 ${shown > 0 ? "text-[#257de0]" : shown < 0 ? "text-[#ec4647]" : ""}`} aria-hidden />
-            <span className="font-semibold text-foreground">{signed(shown)}{suffix}</span> {note}
+            <span className="font-semibold text-foreground">{signed(shown)}</span> {note}
           </>
         )}
       </p>

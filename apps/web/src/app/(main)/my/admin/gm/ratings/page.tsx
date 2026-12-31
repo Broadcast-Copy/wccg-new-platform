@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { BarChart3 } from "lucide-react";
 import { PageHeader } from "@/components/admin/page-header";

@@ -16,7 +16,7 @@
 create table if not exists public.audience_daily (
   station_id  text not null references public.stations(id) on delete cascade,
   channel     text not null check (channel ~ '^[a-z][a-z0-9_]{1,39}$'),
-  metric      text not null check (metric in ('followers','views','posts','sessions','listeners','hours','peak')),
+  metric      text not null check (metric in ('followers','views','posts','sessions','listeners','hours','peak','average')),
   grain       text not null default 'day' check (grain in ('day','month')),
   day         date not null,          -- for a month row, the 1st of that month
   value       numeric not null check (value >= 0),
