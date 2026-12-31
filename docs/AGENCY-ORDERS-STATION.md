@@ -20,9 +20,10 @@ What aired comes from the existing airplay feed, matched by cart, day and time.
 1. Book inside `from_hour` to `to_hour`, spread out, at most two spots an hour for one order.
 2. Keep the website's spot `id` next to every line written. Before booking, check it: a retry must never book a spot twice.
 3. Report `booked` only after reading the saved log back.
-4. No room in the window means `no_room`. Do not place it elsewhere.
-5. When a spot moves later, report it again as `booked` with the new time.
-6. If traffic sends a week again and the lines are gone, put them back from the job's own record.
-7. Remove only lines the job itself wrote.
-8. Make no changes close to the nightly log build. The website stops handing out next-day spots at 7:30 PM Eastern.
-9. Start in report-only mode on copies of the logs, and compare with a person's work before turning writing on.
+4. No room in the window means `no_room`. Do not place it elsewhere. A booked spot that lost its place and cannot go back in is also reported as `no_room`, up to the end of its air date.
+5. Leave a spot alone while its week has no log yet. The agency sees it as not booked yet.
+6. When a spot moves later, report it again as `booked` with the new time.
+7. If traffic sends a week again and the lines are gone, put them back from the job's own record.
+8. Remove only lines the job itself wrote.
+9. Make no changes close to the nightly log build. The website stops handing out next-day spots at 7:30 PM Eastern.
+10. Start in report-only mode on copies of the logs, and compare with a person's work before turning writing on.

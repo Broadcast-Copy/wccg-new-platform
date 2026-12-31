@@ -29,7 +29,7 @@ create table if not exists public.agency_settings (
   max_per_hour  int not null default 2 check (max_per_hour between 1 and 10),
   -- Weekday hours kept short on purpose: never sold without the station's word.
   ask_from      int not null default 6,
-  ask_to        int not null default 13,
+  ask_to        int not null default 14,
   -- After this time tomorrow's log can no longer take new spots.
   station_cutoff time not null default '19:30'
 );
@@ -378,7 +378,11 @@ begin
   select count(*) into v_ask from public.agency_order_spots sp
     where sp.order_id = o.id and extract(isodow from sp.air_date) < 6 and sp.from_hour >= s.ask_from and sp.to_hour <= s.ask_to;
   r := r || jsonb_build_object('key', 'hours', 'ok', case when v_ask = 0 then true end,
-    'text', case when v_ask = 0 then 'These hours are open to order' else 'Weekday mornings need the station''s OK' end);
+    'text', case when v_ask > 0 then 'Weekday mornings carry network shows with few breaks. The station will tell you what fits.'
+                 when exists (select 1 from public.agency_order_spots sp where sp.order_id = o.id and extract(isodow from sp.air_date) < 6
+                                and sp.from_hour < s.ask_to and sp.to_hour > s.ask_from)
+                   then 'On weekdays, expect these spots after ' || to_char(make_time(s.ask_to, 0, 0), 'FMHH12 AM')
+                 else 'These hours are open to order' end);
 
   -- Open time. For every stretch of hours, the spots that must run inside it
   -- have to fit what is open there, together with accepted orders the station
@@ -743,6 +747,7 @@ begin
 end $$;
 
 -- p_rows = [{id, state: booked|no_room|cancelled, time, cart}]. Safe to send twice.
+-- no_room also takes back a booked spot that lost its place, until its day has passed.
 -- A spot the station moved later is reported again with its new time.
 create or replace function public.station_agency_report(p_station text, p_key text, p_rows jsonb)
 returns int language plpgsql security definer set search_path to 'public' as $$
@@ -759,7 +764,8 @@ begin
       and exists (select 1 from public.agency_orders o where o.id = sp.order_id and o.status in ('accepted','cancelled'))
       and r.state in ('booked','no_room','cancelled')
       and (case r.state when 'cancelled' then sp.state = 'removing'
-                        when 'no_room' then sp.state in ('ordered','no_room')
+                        when 'no_room' then sp.state in ('ordered','no_room') or (sp.state = 'booked'
+                          and sp.air_date >= (now() at time zone 'America/New_York')::date)
                         else true end);
   get diagnostics n = row_count;
   return n;

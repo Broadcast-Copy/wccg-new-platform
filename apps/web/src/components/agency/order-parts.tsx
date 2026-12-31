@@ -232,6 +232,9 @@ export function Schedule({ order, clientName, agencyName, printable = false }: {
       {months.length > 1 && <p className="text-xs text-muted-foreground">Totals are for the whole order. Below is {month && monthName(month)}.</p>}
       <AirBoard rows={boardRows(shown)} label={`Spots by day and hour, ${month ? monthName(month) : ""}. The table below has every spot.`} />
       <BoardKey />
+      {order.status === "accepted" && spots.some((s) => s.state === "ordered") && (
+        <p className="text-sm text-muted-foreground">The station builds its log a week at a time. Spots further out show as not booked yet until that week&apos;s log is ready.</p>
+      )}
       <div className="overflow-x-auto border-y border-foreground/70">
         <table className="w-full text-xs sm:text-sm">
           <thead className="border-b border-border text-left text-muted-foreground">

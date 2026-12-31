@@ -166,7 +166,7 @@ function NewOrder() {
         <section className="space-y-3">
           <div>
             <h2 className="text-3xl font-bold leading-tight text-foreground">Spots</h2>
-            <p className="text-sm text-muted-foreground">Enter how many spots to run on each day. The pattern repeats every week until the last day.</p>
+            <p className="max-w-2xl text-sm text-muted-foreground">Enter how many spots to run on each day. The pattern repeats every week until the last day. Weekdays from 6 AM to 2 PM carry network shows with few open breaks, so the station checks those spots first.</p>
           </div>
           <div className="divide-y divide-border border-y border-foreground/70">
             {lines.map((l, i) => {

@@ -148,7 +148,7 @@ const push2 = (rows, key = KEY) => as(null, "select station_push_avails('station
 await refused("open time needs the station key", null, "select station_push_avails('station_wccg','x','[]')");
 const hours = (d, sec) => Array.from({ length: 24 }, (_, h) => ({ date: D(d), hour: h, open_spots: sec }));
 await push2([0, 1, 2, 3, 4].flatMap((d) => hours(d, 1)));  // one position an hour
-await as(S, "update agencies set auto_accept=true, credit_limit=1500 where id=$1", [X]);
+await as(S, "update agencies set auto_accept=true, credit_limit=1300 where id=$1", [X]);
 const aft = { rate_id: "wd_afternoon" };                          // 3 to 7 PM: 4 positions a day, $40
 const wm = await submit(A, X, order(), true);
 ok("weekday mornings always need the station", wm.status === "review" && check(wm, "hours") === null);
@@ -160,12 +160,12 @@ const o4 = await submit(A, X, order({}, { ...aft, per_day: [1, 0, 0, 0, 0, 0, 0]
 ok("one spot more does not fit, and waits", o4.status === "review" && check(o4, "room") === false, JSON.stringify(o4.checks));
 const o5 = await submit(A, X, order({}, { rate_id: "wd_evening" }));  // net owed 340 + 340 + 255 = 935
 ok("a different time still has room", o5.status === "accepted", JSON.stringify(o5.checks));
-const o6 = await submit(A, X, order({}, { rate_id: "wd_midday", per_day: [2, 2, 2, 2, 2, 0, 0] })); // 425
-ok("only the hours that may be sold are counted (1 to 3 PM)", check(o6, "room") === true && o6.status === "accepted" && check(await submit(A, X, order({}, { rate_id: "wd_midday", per_day: [1, 0, 0, 0, 0, 0, 0] }), true), "room") === false, JSON.stringify(o6.checks));
+const o6 = await submit(A, X, order({}, { rate_id: "wd_midday", per_day: [1, 1, 1, 1, 1, 0, 0] })); // 212.50
+ok("only the hours that may be sold are counted (2 to 3 PM)", check(o6, "room") === true && o6.status === "accepted" && check(await submit(A, X, order({}, { rate_id: "wd_midday", per_day: [1, 0, 0, 0, 0, 0, 0] }), true), "room") === false, JSON.stringify(o6.checks));
 const ros = (n) => submit(A, X, order({}, { rate_id: "ros", per_day: [n, 0, 0, 0, 0, 0, 0] }), true);
-// 1 PM to midnight is 11 positions; 2 midday + 4 afternoon + 2 evening are promised.
+// 2 PM to midnight is 10 positions; 1 midday + 4 afternoon + 2 evening are promised.
 ok("any-time orders count what is promised inside them", check(await ros(3), "room") === true && check(await ros(4), "room") === false);
-const o7 = await submit(A, X, order({}, { rate_id: "wd_overnight", per_day: [6, 6, 6, 0, 0, 0, 0] })); // 229.50 over 1500
+const o7 = await submit(A, X, order({}, { rate_id: "wd_overnight", per_day: [6, 6, 6, 0, 0, 0, 0] })); // 229.50 more, over 1300
 ok("over the credit limit waits for a person", o7.status === "review" && check(o7, "credit") === false && check(o7, "room") === true, JSON.stringify(o7.checks));
 await refused("a buyer cannot mark an order paid", A, "select agency_mark_paid($1,true)", [o2.id]);
 await as(S, "select agency_mark_paid($1,true)", [o2.id]);
@@ -224,6 +224,14 @@ await report(b.map((s, i) => i === 9 ? { id: s.id, state: "no_room" } : { id: s.
 ok("booked spots leave the work list", (await work()).length === 0);
 const sched = (o, u = A) => as(u, "select id, air_date::text d, state, booked_time::text b, aired_time::text a from agency_order_schedule($1)", [o]);
 let sc = await sched(o2.id);
+await db.exec("begin");
+const lost = (await db.query("select id from agency_order_spots where order_id=$1 and state='booked' order by air_date desc limit 1", [o2.id])).rows[0].id;
+await report([{ id: lost, state: "no_room" }]);
+ok("a booked spot that lost its place can be reported", (await sched(o2.id)).some((x) => x.id === lost && x.state === "no_room" && x.b === null));
+await db.exec("rollback; begin");
+await db.query("update agency_order_spots set air_date = current_date - 3 where id=$1", [lost]);
+ok("not once its day has passed", (await report([{ id: lost, state: "no_room" }])) === 0);
+await db.exec("rollback");
 ok("the agency sees the booked times and the one with no room", sc.length === 10 && sc.filter((x) => x.state === "booked").length === 9 && sc.filter((x) => x.state === "no_room").length === 1);
 
 // Aired: two booked that day, one airing arrives.
