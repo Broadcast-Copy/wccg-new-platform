@@ -2,7 +2,7 @@
 
 The website takes orders and shows schedules. It never writes a log. A job at the
 station fetches the work, books it, and reports back. Rules live in
-`supabase/migrations/125_agency_portal.sql`; tests in `supabase/tests/agency_portal.test.mjs`.
+`supabase/migrations/126_agency_portal.sql`; tests in `supabase/tests/agency_portal.test.mjs`.
 
 All three calls are Supabase RPCs with the station's id and key (`p_station`, `p_key`),
 the same key the advertiser portal's airplay feed uses.

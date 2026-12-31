@@ -1,4 +1,4 @@
-// Proof for migration 125 (agency portal). Runs the real migration files (122, 125) in
+// Proof for migration 126 (agency portal). Runs the real migration files (122, 126) in
 // an in-memory Postgres with a small stand-in for the tables it builds on.
 // Never touches the live database.
 //   npm i --no-save @electric-sql/pglite   (anywhere)
@@ -70,7 +70,7 @@ insert into sales_invoices(client_id,total) values ('${CA}',100),('${CB}',200);
 insert into production_orders(client_id,title) values ('${CA}','order A'),('${CB}','order B');
 `);
 await db.exec(readFileSync(path.join(here, "../migrations/122_advertiser_portal.sql"), "utf8"));
-await db.exec(readFileSync(path.join(here, "../migrations/125_agency_portal.sql"), "utf8"));
+await db.exec(readFileSync(path.join(here, "../migrations/126_agency_portal.sql"), "utf8"));
 
 let pass = 0, fail = 0;
 const ok = (label, cond, detail = "") => { cond ? pass++ : fail++; console.log(`${cond ? "ok  " : "FAIL"} ${label}${cond ? "" : "  " + detail}`); };

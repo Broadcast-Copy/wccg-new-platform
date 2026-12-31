@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** Shared by the agency pages (/advertise/agency) and the station side
- *  (/my/sales/agencies). Every rule is enforced by the database: migration 125. */
+ *  (/my/sales/agencies). Every rule is enforced by the database: migration 126. */
 
 export interface AgencyClient { id: string; name: string; agreed_rate: number | null }
 export interface Agency {
