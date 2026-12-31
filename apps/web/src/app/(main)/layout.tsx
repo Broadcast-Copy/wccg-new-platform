@@ -325,7 +325,7 @@ export default function MainLayout({
             <StreamingMegaMenu />
             {/* Watch — public video wall */}
             <NavLink href="/videos" label="Watch" pathname={pathname} icon={Video} />
-            <NavLink href="/news" label="Local News" pathname={pathname} />
+            <NavLink href="/news" label="News" pathname={pathname} />
             {/* Support */}
             <NavLink href="/contact" label="Support" pathname={pathname} />
           </nav>
