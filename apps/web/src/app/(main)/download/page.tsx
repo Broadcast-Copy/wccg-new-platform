@@ -25,7 +25,7 @@ const FEATURES = [
   {
     icon: Radio,
     title: "Listen Live",
-    description: "6 live streams — Hip Hop, R&B, Soul, Gospel, and more, 24/7.",
+    description: "Five live channels: hip hop, R&B, classic soul, Caribbean and WCCG itself.",
   },
   {
     icon: Star,

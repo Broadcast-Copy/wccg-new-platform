@@ -16,8 +16,7 @@ export const MULTIPLIER_SCHEDULE: MultiplierWindow[] = [
     startHour: 7,
     endHour: 9,
     days: ["mon", "tue", "wed", "thu", "fri"],
-    sponsorName: "McDonald's",
-    label: "McDonald's Morning Rush",
+    label: "Morning Rush",
   },
   {
     id: "lunch_boost",
@@ -33,8 +32,7 @@ export const MULTIPLIER_SCHEDULE: MultiplierWindow[] = [
     startHour: 17,
     endHour: 19,
     days: ["mon", "tue", "wed", "thu", "fri"],
-    sponsorName: "AutoZone",
-    label: "AutoZone Drive Time",
+    label: "Drive Time",
   },
   {
     id: "friday_night",
@@ -42,8 +40,7 @@ export const MULTIPLIER_SCHEDULE: MultiplierWindow[] = [
     startHour: 20,
     endHour: 23,
     days: ["fri"],
-    sponsorName: "Crown Complex",
-    label: "Friday Night 5x!",
+    label: "Friday Night",
   },
   {
     id: "weekend_vibes",

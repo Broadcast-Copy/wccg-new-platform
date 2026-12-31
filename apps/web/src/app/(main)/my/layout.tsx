@@ -25,6 +25,7 @@ import {
   Briefcase,
   Mic,
   Gift,
+  Music,
   Palette,
   Shield,
   Wrench,
@@ -84,7 +85,8 @@ const advertisingItems: NavSection[] = [
       { href: "/my/marketing/campaigns", label: "Campaigns", icon: Megaphone },
       { href: "/my/marketing/campaign-builder", label: "Campaign Builder", icon: Briefcase },
       { href: "/my/events", label: "Events Manager", icon: CalendarDays },
-      { href: "/contests", label: "Contests", icon: Gift },
+      { href: "/my/admin/contests", label: "Contests", icon: Gift },
+      { href: "/my/admin/requests", label: "Song requests", icon: Music },
     ],
   },
 ];

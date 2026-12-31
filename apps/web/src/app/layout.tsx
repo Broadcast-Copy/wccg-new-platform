@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
 import { SupabaseProvider } from "@/components/providers/supabase-provider";
@@ -19,6 +20,13 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+// Anton, the lettering on WCCG's show graphics (SIL Open Font License).
+const anton = localFont({
+  src: "./fonts/anton.woff2",
+  variable: "--font-anton",
+  weight: "400",
 });
 
 export const metadata: Metadata = {
@@ -63,7 +71,7 @@ export default function RootLayout({
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${anton.variable} antialiased`}
       >
         <ThemeProvider>
           <SupabaseProvider>

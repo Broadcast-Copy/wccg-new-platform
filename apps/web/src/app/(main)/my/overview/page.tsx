@@ -184,7 +184,7 @@ function getOverviewConfig(flags: {
       ],
       actions: [
         { href: "/events/create", label: "Create Event", desc: "New event or promotion", icon: CalendarDays, color: "#7401df" },
-        { href: "/contests", label: "Contests", desc: "Run listener contests", icon: Gift, color: "#f59e0b" },
+        { href: "/my/admin/contests", label: "Contests", desc: "Run listener contests", icon: Gift, color: "#f59e0b" },
         { href: "/community", label: "Community", desc: "Engage with listeners", icon: Palette, color: "#74ddc7" },
         { href: "/my/events", label: "My Events", desc: "Manage your events", icon: CalendarDays, color: "#7401df" },
       ],

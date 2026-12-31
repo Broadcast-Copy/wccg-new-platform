@@ -168,14 +168,14 @@ export default function LeaderboardPage() {
             },
             {
               icon: TrendingUp,
-              title: "Enter Keywords",
-              desc: "Listen for on-air keywords worth 25-100 pts each",
+              title: "Bring a friend",
+              desc: "Share your invite link and earn points when a friend joins",
               color: "from-[#7401df] to-[#3b82f6]",
             },
             {
               icon: Trophy,
-              title: "Win Weekly",
-              desc: "Top listener earns Listener of the Week spotlight",
+              title: "Move up the board",
+              desc: "Your points decide where you rank",
               color: "from-[#ec4899] to-[#be185d]",
             },
           ].map((item) => (

@@ -8,8 +8,8 @@
  *
  * The hardcoded TS modules are kept as a FALLBACK: if the query errors or comes
  * back empty (e.g. building offline, RLS hiccup, schema drift), the function
- * returns the corresponding `ALL_SHOWS` / `ALL_HOSTS` / `WEEKLY_SCHEDULE` /
- * `CHECK_IN_LOCATIONS` so the build never produces an empty site.
+ * returns the corresponding `ALL_SHOWS` / `ALL_HOSTS` / `WEEKLY_SCHEDULE` so the
+ * build never produces an empty site. Check-in locations have no fallback.
  *
  * Uses a plain `@supabase/supabase-js` client with the publishable anon key —
  * no cookies, no SSR session. Reads go through RLS like any anon client.
@@ -26,10 +26,7 @@ import {
   type DaySchedule,
   type ScheduleBlock,
 } from "@/data/schedule";
-import {
-  CHECK_IN_LOCATIONS,
-  type CheckInLocation,
-} from "@/data/check-in-locations";
+import type { CheckInLocation } from "@/lib/check-in";
 
 /**
  * Per-deployment, resolved at BUILD time (this app is `output: 'export'`, so
@@ -459,7 +456,7 @@ export async function getScheduleFromDb(): Promise<DaySchedule[]> {
       };
       const theme = WEEKDAY_THEMES[dayIndex];
       if (theme) {
-        base.dayPartTheme = { ...theme, mixShowTimes: "12pm / 5pm / 10pm" };
+        base.dayPartTheme = { ...theme, mixShowTimes: "5pm" };
       }
       return base;
     });
@@ -469,8 +466,8 @@ export async function getScheduleFromDb(): Promise<DaySchedule[]> {
 }
 
 /**
- * Active check-in locations, mapped to `CheckInLocation[]`.
- * Falls back to `CHECK_IN_LOCATIONS` on error or empty result.
+ * Street team stops, mapped to `CheckInLocation[]`. Empty when there are none:
+ * a made-up stop would send listeners somewhere we aren't.
  */
 export async function getCheckInLocationsFromDb(): Promise<CheckInLocation[]> {
   try {
@@ -483,8 +480,6 @@ export async function getCheckInLocationsFromDb(): Promise<CheckInLocation[]> {
 
     if (error) throw error;
     const rows = (data ?? []) as CheckInRow[];
-    if (rows.length === 0) return CHECK_IN_LOCATIONS;
-
     return rows.map((r): CheckInLocation => ({
       id: r.id,
       name: r.name,
@@ -498,7 +493,7 @@ export async function getCheckInLocationsFromDb(): Promise<CheckInLocation[]> {
       address: r.address ?? "",
     }));
   } catch {
-    return CHECK_IN_LOCATIONS;
+    return [];
   }
 }
 

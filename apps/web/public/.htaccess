@@ -14,6 +14,10 @@ RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
 RewriteRule ^(.*)$ https://%1/$1 [R=301,L]
 
+# Retired pages
+RewriteRule ^chat/?$ /requests [R=301,L]
+RewriteRule ^mixes/?$ /mixshows [R=301,L]
+
 # Priority: serve .html file even when a same-name directory exists
 # (Next.js creates both my/studio.html AND my/studio/ directory)
 RewriteCond %{REQUEST_FILENAME} -d

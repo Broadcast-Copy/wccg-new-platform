@@ -5,10 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { getHostById, getHostDjSlug, type HostData } from "@/data/hosts";
 import { getShowById } from "@/data/shows";
-import { getHostMixes } from "@/data/mixes";
 import { YouTubeGrid } from "@/components/youtube/youtube-grid";
 import type { YouTubeVideo } from "@/lib/youtube-rss";
-import { DJMixPlayer } from "@/components/mixes/dj-mix-player";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -28,7 +26,6 @@ import {
   Mail,
   Radio,
   Youtube,
-  Disc3,
   ExternalLink,
   Clock,
 } from "lucide-react";
@@ -167,7 +164,7 @@ export default function HostBioPage({
   const hostData = hostId ? getHostById(hostId) : null;
 
   // DJ hosts have a real, DB-driven profile at /djs/[slug] that shows their
-  // actual uploaded mixes (this static page only ever had mock mixes). Bounce
+  // actual uploaded mixes. Bounce
   // any already-shared /hosts/<dj> link to the real profile.
   const router = useRouter();
   const djSlug = hostId ? getHostDjSlug(hostId) : undefined;
@@ -206,9 +203,6 @@ export default function HostBioPage({
         updatedAt: "",
       }
     : null;
-
-  // Get mixes from local data
-  const hostMixes = hostId ? getHostMixes(hostId) : [];
 
   // ─── Not-found state ───────────────────────────────────────────────────
 
@@ -375,20 +369,6 @@ export default function HostBioPage({
               maxVideos={6}
               videos={youtubeVideos}
             />
-          </section>
-        </>
-      )}
-
-      {/* DJ Mixes Section */}
-      {hostMixes.length > 0 && (
-        <>
-          <Separator />
-          <section className="space-y-4">
-            <h2 className="flex items-center gap-2 text-xl font-semibold">
-              <Disc3 className="h-5 w-5 text-primary" />
-              Mixes
-            </h2>
-            <DJMixPlayer mixes={hostMixes} djName={host.name} />
           </section>
         </>
       )}

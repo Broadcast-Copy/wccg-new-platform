@@ -175,7 +175,7 @@ export default function InvitePage() {
         <div className="inline-flex items-center gap-2 rounded-full bg-teal-500/10 px-5 py-2.5">
           <Star className="h-4 w-4 text-teal-400" />
           <span className="text-sm font-medium text-teal-300">
-            Join 1,000+ listeners earning rewards on WCCG
+            You earn points when a friend signs up with your link
           </span>
         </div>
       </section>

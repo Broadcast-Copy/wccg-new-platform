@@ -53,7 +53,7 @@ const BENEFITS = [
     icon: Users,
     title: "Community Access",
     description:
-      "Connect directly with thousands of engaged WCCG listeners and fans.",
+      "Sell directly to WCCG listeners in and around Fayetteville.",
   },
   {
     icon: Sparkles,

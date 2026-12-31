@@ -1,6 +1,6 @@
 /**
- * Complete weekly schedule — single source of truth
- * Updated March 2026 from official WCCG programming schedule
+ * The week on 104.5, as it airs. Hours come from the Library clocks for the week
+ * of January 4, 2027. Migration 127 puts the same hours in the database.
  */
 
 export interface ScheduleBlock {
@@ -10,12 +10,6 @@ export interface ScheduleBlock {
   startTime: string; // "HH:mm" 24hr
   endTime: string;   // "HH:mm" 24hr
   crossesMidnight?: boolean;
-  /** Optional sub-show within this block (e.g. Gogo Mix at 5pm within GP) */
-  subShow?: {
-    name: string;
-    hostNames: string;
-    time: string; // display time
-  };
 }
 
 export interface DaySchedule {
@@ -35,51 +29,41 @@ export interface DaySchedule {
 export const PROGRAMMING_NOTES = {
   accuweather: "ACCUWEATHER — Up to the minute weather forecast at :30 after each hour till 5pm",
   abcNews: "ABC ONE NEWS — Hourly and Breaking News at :55 after each hour till 6pm",
-  sundayGospelCaravan: "The Sunday Gospel Caravan — 6:00 AM to 3:00 PM",
 };
 
-// ─── Weekday Schedule (Mon-Fri) ──────────────────────────────────
+function block(
+  startTime: string,
+  endTime: string,
+  showId: string,
+  showName: string,
+  hostNames = "",
+): ScheduleBlock {
+  return { showId, showName, hostNames, startTime, endTime, crossesMidnight: endTime === "00:00" };
+}
 
-const WEEKDAY_BLOCKS: ScheduleBlock[] = [
-  {
-    showId: "show_bootleg_kev",
-    showName: "Overnights — Bootleg Kev",
-    hostNames: "Bootleg Kev",
-    startTime: "00:00",
-    endTime: "06:00",
-  },
-  {
-    showId: "show_streetz_morning",
-    showName: "Young Joc and the Streetz Morning Take Over",
-    hostNames: "Yung Joc, Mz Shyneka & Shawty Shawty",
-    startTime: "06:00",
-    endTime: "10:00",
-  },
-  {
-    showId: "show_way_up_angela_yee",
-    showName: "Way Up with Angela Yee",
-    hostNames: "Angela Yee",
-    startTime: "10:00",
-    endTime: "15:00",
-  },
-  {
-    showId: "show_general_programming_weekday",
-    showName: "General Programming",
-    hostNames: "WCCG",
-    startTime: "15:00",
-    endTime: "19:00",
-  },
-  {
-    showId: "show_posted_corner",
-    showName: "Incognito \"Posted On the Corner\"",
-    hostNames: "Incognito",
-    startTime: "19:00",
-    endTime: "00:00",
-    crossesMidnight: true,
-  },
-];
+const MUSIC = "Hip Hop and R&B";
 
-// ─── Day Part Themes (weekday mix shows at 12pm / 5pm / 10pm) ───
+// ─── Weekdays ────────────────────────────────────────────────────
+
+/** `mixDj` is whoever has the 5 PM Mix Squad set that day. */
+function weekday(mixDj: string | null): ScheduleBlock[] {
+  const music = "show_general_programming_weekday";
+  return [
+    block("00:00", "04:00", "show_bootleg_kev", "The Bootleg Kev Show", "Bootleg Kev"),
+    block("04:00", "06:00", music, MUSIC),
+    block("06:00", "10:00", "show_streetz_morning", "Streetz Morning Takeover", "Yung Joc, Mz Shyneka and Shawty Shawty"),
+    block("10:00", "14:00", "show_way_up_angela_yee", "Way Up with Angela Yee", "Angela Yee"),
+    ...(mixDj
+      ? [
+          block("14:00", "17:00", music, MUSIC),
+          block("17:00", "19:00", "show_mixsquad_radio", "The Mix Squad", mixDj),
+        ]
+      : [block("14:00", "19:00", music, MUSIC)]),
+    block("19:00", "00:00", "show_posted_corner", "Posted on the Corner", "Incognito"),
+  ];
+}
+
+// ─── Weekday themes ─────────────────────────────────────────────
 
 const WEEKDAY_THEMES: Record<number, { name: string; description: string }> = {
   1: { name: "More Music Mondays", description: "Music added from the weekend introduced to the work week." },
@@ -89,145 +73,52 @@ const WEEKDAY_THEMES: Record<number, { name: string; description: string }> = {
   5: { name: "Free-Fall Fridays", description: "Introduction of new music. Open mix show playlists after 7pm." },
 };
 
-// ─── Saturday Schedule ───────────────────────────────────────────
+// ─── Saturday ────────────────────────────────────────────────────
 
 const SATURDAY_BLOCKS: ScheduleBlock[] = [
-  {
-    showId: "show_general_programming_sat_overnight",
-    showName: "Overnights — General Programming",
-    hostNames: "WCCG",
-    startTime: "00:00",
-    endTime: "06:00",
-  },
-  {
-    showId: "show_streetz_weekend_countdown",
-    showName: "Yung Joc and the Streetz Weekend Countdown",
-    hostNames: "Yung Joc, Mz Shyneka & Shawty Shawty",
-    startTime: "06:00",
-    endTime: "09:00",
-  },
-  {
-    showId: "show_deja_vu",
-    showName: "The Deja Vu Show",
-    hostNames: "WCCG",
-    startTime: "10:00",
-    endTime: "15:00",
-  },
-  {
-    showId: "show_day_party",
-    showName: "Day Party Radio: The Weekend Top 50",
-    hostNames: "WCCG",
-    startTime: "15:00",
-    endTime: "19:00",
-  },
-  {
-    showId: "show_riich_villianz",
-    showName: "Riich Villianz Radio",
-    hostNames: "DJ Ricovelli, Slim & DJ Tony Neal",
-    startTime: "19:00",
-    endTime: "00:00",
-    crossesMidnight: true,
-  },
+  block("00:00", "08:00", "show_general_programming_sat_overnight", MUSIC),
+  block("08:00", "10:00", "show_streetz_weekend_countdown", "Streetz Morning Takeover: Weekend", "Yung Joc, Mz Shyneka and Shawty Shawty"),
+  block("10:00", "14:00", "show_general_programming_sat_overnight", MUSIC),
+  block("14:00", "18:00", "show_deja_vu", "The Deja Vu Show"),
+  block("18:00", "00:00", "show_general_programming_sat_overnight", MUSIC),
 ];
 
-// ─── Sunday Schedule ─────────────────────────────────────────────
+// ─── Sunday ──────────────────────────────────────────────────────
 
 const SUNDAY_BLOCKS: ScheduleBlock[] = [
-  {
-    showId: "show_praise_mix",
-    showName: "Praise Mix at 6am",
-    hostNames: "WCCG",
-    startTime: "06:00",
-    endTime: "08:00",
-  },
-  {
-    showId: "show_grace_plus_nothing",
-    showName: "Grace Plus Nothing Ministries",
-    hostNames: "Apostle Anthony Monds",
-    startTime: "08:00",
-    endTime: "09:00",
-  },
-  {
-    showId: "show_encouraging_moment",
-    showName: "The Encouraging Moment",
-    hostNames: "Dr. Tony Haire",
-    startTime: "09:00",
-    endTime: "10:00",
-  },
-  {
-    showId: "show_marvin_sapp",
-    showName: "The Marvin Sapp Radio Show",
-    hostNames: "Bishop Marvin Sapp",
-    startTime: "10:00",
-    endTime: "12:00",
-  },
-  {
-    showId: "show_family_fellowship",
-    showName: "Family Fellowship Worship Center",
-    hostNames: "FFWC",
-    startTime: "12:00",
-    endTime: "13:00",
-  },
-  {
-    showId: "show_progressive_mbc",
-    showName: "Progressive Missionary Baptist Church",
-    hostNames: "Rev. F. Bernard Fuller",
-    startTime: "13:00",
-    endTime: "14:00",
-  },
-  {
-    showId: "show_lewis_chapel",
-    showName: "Lewis Chapel Baptist Church",
-    hostNames: "Pastor Christopher Stackhouse",
-    startTime: "14:00",
-    endTime: "15:00",
-  },
-  {
-    showId: "show_general_programming_sunday",
-    showName: "General Programming",
-    hostNames: "WCCG",
-    startTime: "15:00",
-    endTime: "19:00",
-    subShow: {
-      name: "Shorty Corleone Gogo Mix Show",
-      hostNames: "Shorty Corleone",
-      time: "5:00 PM",
-    },
-  },
-  {
-    showId: "show_sunday_snacks",
-    showName: "Sunday Snacks",
-    hostNames: "The Wright Brothers",
-    startTime: "19:00",
-    endTime: "00:00",
-    crossesMidnight: true,
-  },
+  block("00:00", "06:00", "show_general_programming_sunday", MUSIC),
+  block("06:00", "08:00", "show_praise_mix", "Praise Mix"),
+  block("08:00", "09:00", "show_grace_plus_nothing", "Grace Plus Nothing Ministries", "Apostle Anthony Monds"),
+  block("09:00", "10:00", "show_praise_mix", "Sunday Gospel Caravan"),
+  block("10:00", "12:00", "show_marvin_sapp", "The Marvin Sapp Radio Show", "Bishop Marvin Sapp"),
+  block("12:00", "13:00", "show_family_fellowship", "Family Fellowship Worship Center"),
+  block("13:00", "14:00", "show_progressive_mbc", "Progressive Missionary Baptist Church", "Rev. F. Bernard Fuller"),
+  block("14:00", "15:00", "show_lewis_chapel", "Lewis Chapel Baptist Church", "Pastor Christopher Stackhouse"),
+  block("15:00", "17:00", "show_general_programming_sunday", MUSIC),
+  block("17:00", "18:00", "show_gogo_mix", "Crank", "Shorty Corleone"),
+  block("18:00", "19:00", "show_general_programming_sunday", MUSIC),
+  block("19:00", "00:00", "show_sunday_snacks", "Sunday Snacks", "The Wright Brothers"),
 ];
 
-// ─── Full Week Schedule ──────────────────────────────────────────
+// ─── Full week ───────────────────────────────────────────────────
+
+function weekdaySchedule(day: string, dayIndex: number, mixDj: string | null): DaySchedule {
+  return {
+    day,
+    dayShort: day.slice(0, 3),
+    dayIndex,
+    blocks: weekday(mixDj),
+    dayPartTheme: { ...WEEKDAY_THEMES[dayIndex], mixShowTimes: "5pm" },
+  };
+}
 
 export const WEEKLY_SCHEDULE: DaySchedule[] = [
   { day: "Sunday", dayShort: "Sun", dayIndex: 0, blocks: SUNDAY_BLOCKS },
-  {
-    day: "Monday", dayShort: "Mon", dayIndex: 1, blocks: WEEKDAY_BLOCKS,
-    dayPartTheme: { ...WEEKDAY_THEMES[1], mixShowTimes: "12pm / 5pm / 10pm" },
-  },
-  {
-    day: "Tuesday", dayShort: "Tue", dayIndex: 2, blocks: WEEKDAY_BLOCKS,
-    dayPartTheme: { ...WEEKDAY_THEMES[2], mixShowTimes: "12pm / 5pm / 10pm" },
-  },
-  {
-    day: "Wednesday", dayShort: "Wed", dayIndex: 3, blocks: WEEKDAY_BLOCKS,
-    dayPartTheme: { ...WEEKDAY_THEMES[3], mixShowTimes: "12pm / 5pm / 10pm" },
-  },
-  {
-    day: "Thursday", dayShort: "Thu", dayIndex: 4, blocks: WEEKDAY_BLOCKS,
-    dayPartTheme: { ...WEEKDAY_THEMES[4], mixShowTimes: "12pm / 5pm / 10pm" },
-  },
-  {
-    day: "Friday", dayShort: "Fri", dayIndex: 5, blocks: WEEKDAY_BLOCKS,
-    dayPartTheme: { ...WEEKDAY_THEMES[5], mixShowTimes: "12pm / 5pm / 10pm" },
-  },
+  weekdaySchedule("Monday", 1, "DJ Vi"),
+  weekdaySchedule("Tuesday", 2, "DJ Killa Ko"),
+  weekdaySchedule("Wednesday", 3, null),
+  weekdaySchedule("Thursday", 4, "DJ Wolf"),
+  weekdaySchedule("Friday", 5, "DJ Chuck T"),
   { day: "Saturday", dayShort: "Sat", dayIndex: 6, blocks: SATURDAY_BLOCKS },
 ];
 

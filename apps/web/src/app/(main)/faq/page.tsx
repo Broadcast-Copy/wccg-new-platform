@@ -11,7 +11,7 @@ const faqs = [
     category: "Listening",
     icon: Headphones,
     items: [
-      { q: "How do I listen to WCCG 104.5 FM online?", a: "Visit our Channel Guide and click any of our 6 live streams. You can also listen through our mobile app or any smart speaker by saying 'Play WCCG 104.5 FM.'" },
+      { q: "How do I listen to WCCG 104.5 FM online?", a: "Visit our Channel Guide and click any of our live channels. You can also listen through our mobile app or any smart speaker by saying 'Play WCCG 104.5 FM.'" },
       { q: "What channels are available?", a: "We offer 6 channels: WCCG 104.5 (Hip Hop & R&B), Soul 104.5, Hot 104.5, Vibe 104.5, The Yard, and MixSquad Radio." },
       { q: "Is streaming free?", a: "Yes! All 6 channels stream 24/7 for free. Some premium features may require a mY1045 account." },
     ],
