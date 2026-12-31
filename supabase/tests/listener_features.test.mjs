@@ -37,7 +37,7 @@ create table schedule_blocks(id text primary key, stream_id text not null, show_
   start_time text not null, end_time text not null, is_override boolean not null default false, is_active boolean not null default true, station_id text not null);
 insert into schedule_blocks values ('old', 'stream_main', 'show_deja_vu', 'x', 6, '10:00', '15:00', false, true, 'station_wccg');
 `);
-for (const name of ["126_listener_requests_contests.sql", "127_schedule_real_hours.sql"]) {
+for (const name of ["128_listener_requests_contests.sql", "129_schedule_real_hours.sql"]) {
   await db.exec(migration(name));
   await db.exec(migration(name));
 }
