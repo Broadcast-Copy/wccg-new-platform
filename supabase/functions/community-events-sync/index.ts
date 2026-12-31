@@ -2,8 +2,9 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { FEED_URL, parseLibrary } from "./parse.ts";
 
-// community-events-sync (deploy with verify_jwt=false; called by pg_cron, see
-// migration 127). Reads the public library's own calendar feed. It takes no
+// community-events-sync (deploy with verify_jwt=false). Reads the public
+// library's own calendar feed. It is NOT scheduled, and it does nothing unless
+// community_news_sources has a 'library' row (see migration 127). It takes no
 // input, and a feed read in the last 30 minutes is skipped, so an outside
 // caller can neither change what is stored nor hammer the library.
 // Rows with source 'organizer' are never touched here.

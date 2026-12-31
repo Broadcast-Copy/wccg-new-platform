@@ -7,9 +7,9 @@
 --   source 'organizer' = added by hand from the organizer's own page, because
 --                        their sites offer no feed or bar automated reading
 --
--- ORDER: deploy the community-events-sync function first. The last statement
--- here starts the automatic library updates (every 3 hours).
---   Stop it:        select cron.unschedule('community-events-sync');
+-- Nothing here updates by itself: the events were published once. The library
+-- reader only works while community_news_sources has a 'library' row, and this
+-- migration does not add one.
 --   Hide one event: update community_events set status = 'hidden' where id = '...';
 
 create table if not exists public.community_events (
@@ -35,8 +35,6 @@ create table if not exists public.community_events (
 
 create index if not exists idx_community_events_upcoming
   on public.community_events (starts_on, start_time) where status = 'visible';
-
-insert into public.community_news_sources (source) values ('library') on conflict do nothing;
 
 alter table public.community_events enable row level security;
 revoke all on public.community_events from anon, authenticated;
@@ -101,25 +99,6 @@ values
   ('organizer', 'dogwood-2027', 'Fayetteville Dogwood Festival', '2027-04-23', null, '2027-04-25', 'Downtown Fayetteville', 'https://www.thedogwoodfestival.com/', 'Fayetteville Dogwood Festival', 'community', 'Free')
 on conflict (source, external_id) do nothing;
 
-create extension if not exists pg_cron;
-create extension if not exists pg_net with schema extensions;
-
-select cron.unschedule('community-events-sync')
-where exists (select 1 from cron.job where jobname = 'community-events-sync');
-
--- The key is the site's public publishable key, needed only to route the call.
-select cron.schedule(
-  'community-events-sync',
-  '17 */3 * * *',
-  $$
-  select net.http_post(
-    url     := 'https://irjiqbmoohklagdegezz.supabase.co/functions/v1/community-events-sync',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'apikey', 'sb_publishable_w9EytFGBM7mEvefmGhsZ9w_bXbmNjQ4'
-    ),
-    body    := '{}'::jsonb,
-    timeout_milliseconds := 60000
-  );
-  $$
-);
+-- If automatic library updates are approved later, add the 'library' row to
+-- community_news_sources and schedule the function with pg_cron the way the
+-- news migration schedules community-news-sync.
