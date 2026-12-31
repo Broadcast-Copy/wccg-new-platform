@@ -729,13 +729,6 @@ export const ALL_SHOWS: ShowData[] = [
   SHOW_FRIDAY_NIGHT_SHOCKWAVE,
 ];
 
-/** Hero slides — the main featured shows for the homepage carousel */
-export const HERO_SHOWS: ShowData[] = [
-  SHOW_STREETZ_MORNING,
-  SHOW_BOOTLEG_KEV,
-  SHOW_SUNDAY_SNACKS,
-];
-
 export const WEEKDAY_SHOWS = ALL_SHOWS.filter((s) => s.category === "weekday");
 export const SATURDAY_SHOWS = ALL_SHOWS.filter((s) => s.category === "saturday");
 export const SUNDAY_SHOWS = ALL_SHOWS.filter((s) => s.category === "sunday");

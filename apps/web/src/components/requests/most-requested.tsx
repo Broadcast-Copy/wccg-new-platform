@@ -57,9 +57,8 @@ export function MostRequested({ limit = 10, refreshKey = 0 }: { limit?: number; 
             <SongArt src={song.album_art} className="h-12 w-12" />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">{song.title}</span>
-              <span className="block truncate text-sm text-muted-foreground">
-                {song.artist}, {song.requests} {song.requests === 1 ? "request" : "requests"}
-              </span>
+              <span className="block truncate text-sm text-muted-foreground">{song.artist}</span>
+              <span className="block text-sm">{song.requests} {song.requests === 1 ? "request" : "requests"}</span>
             </span>
             <button
               type="button"

@@ -69,7 +69,7 @@ export function JustPlayed({ limit = 8 }: { limit?: number }) {
     <section aria-labelledby="just-played">
       <h2 id="just-played" className="font-display text-3xl sm:text-4xl">Just played</h2>
       <p className="mt-1 text-muted-foreground">Tap a song to request it again.</p>
-      <ul className="-mx-4 mt-5 flex snap-x gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0">
+      <ul className="-mx-4 mt-5 flex snap-x scroll-pl-4 gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:scroll-pl-0 sm:px-0">
         {songs.map((song) => (
           <li key={song.id} className="w-36 shrink-0 snap-start sm:w-40">
             <button

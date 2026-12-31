@@ -13,9 +13,8 @@ export function RequestsPageContent() {
         <section>
           <h1 className="font-display text-5xl leading-none sm:text-6xl">Request a song</h1>
           <p className="mb-6 mt-4 max-w-prose text-muted-foreground">
-            It goes straight to the station&apos;s list, and the DJs and programmers see it. You
-            don&apos;t need an account. A request isn&apos;t a promise, but the songs people ask for most
-            stand out.
+            It goes straight to the station&apos;s request list. You don&apos;t need an account. We can&apos;t
+            promise to play every song, but the ones people ask for most stand out.
           </p>
           <SongRequest onSent={() => setSent((n) => n + 1)} />
         </section>

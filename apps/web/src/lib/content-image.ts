@@ -3,6 +3,7 @@ const MISSING_UPLOADS = new Set([
   "/wp-content/uploads/2025/09/bootleg-kev-new1.png",
   "/wp-content/uploads/2025/09/streetz.png",
   "/wp-content/uploads/2025/11/attachment-thumbnail_new-streetz-pix.png",
+  "/wp-content/uploads/2025/10/ffwc-1024x743-1.png",
   "/wp-content/uploads/2025/11/GAxhqlAXcAAPZOQ.jpg",
 ]);
 
