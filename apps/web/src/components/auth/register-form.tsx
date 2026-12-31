@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useSupabase } from "@/components/providers/supabase-provider";
 import { toast } from "sonner";
+import { authErrorMessage } from "@/lib/auth-errors";
 import {
   UserPlus,
   Headphones,
@@ -522,7 +523,7 @@ export function RegisterForm() {
       });
 
       if (error) {
-        toast.error(error.message);
+        toast.error(authErrorMessage(error), { duration: 15000 });
         return;
       }
 
