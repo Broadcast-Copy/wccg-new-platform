@@ -23,6 +23,7 @@ import {
   Sparkles,
   Music,
   Mail,
+  Newspaper,
   type LucideIcon,
 } from "lucide-react";
 import { DukeGameDay } from "@/components/sports/duke-game-day";
@@ -83,6 +84,14 @@ interface PlatformFeature {
 }
 
 const platformFeatures: PlatformFeature[] = [
+  {
+    href: "/news",
+    icon: Newspaper,
+    title: "Local News",
+    description:
+      "The latest from Cumberland County, Cumberland County Schools and PWC, linked straight to the official posts.",
+    color: "from-[#0d9488] to-[#134e4a]",
+  },
   {
     href: "/community",
     icon: Users2,
