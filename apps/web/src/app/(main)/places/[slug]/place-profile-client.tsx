@@ -35,10 +35,16 @@ import {
   Pencil,
   Trash2,
   Check,
+  Clock,
+  UtensilsCrossed,
+  BadgeCheck,
 } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
+import { display } from "@/components/places/display-font";
+import { PlaceRewards } from "@/components/places/place-rewards";
+import { realLink, realPhoto } from "@/lib/places";
 
 interface Place {
   id: string;
@@ -56,6 +62,9 @@ interface Place {
   imageUrl: string | null;
   lat: number | null;
   lng: number | null;
+  hours: string | null;
+  menuUrl: string | null;
+  claimed: boolean;
 }
 
 /** Shape of the columns we read from `directory_listings`. */
@@ -75,6 +84,9 @@ interface DirectoryRow {
   image_url: string | null;
   lat: number | null;
   lng: number | null;
+  hours: string | null;
+  menu_url: string | null;
+  owner_id: string | null;
 }
 
 function mapRow(row: DirectoryRow): Place {
@@ -90,10 +102,13 @@ function mapRow(row: DirectoryRow): Place {
     zipCode: row.zip_code,
     phone: row.phone,
     email: row.email,
-    website: row.website,
-    imageUrl: row.image_url,
+    website: realLink(row.website),
+    imageUrl: realPhoto(row.image_url),
     lat: row.lat,
     lng: row.lng,
+    hours: row.hours,
+    menuUrl: realLink(row.menu_url),
+    claimed: row.owner_id !== null,
   };
 }
 
@@ -209,7 +224,7 @@ export default function PlaceProfileClient() {
       const { data, error: queryError } = await supabase
         .from("directory_listings")
         .select(
-          "id, slug, name, category, description, address, city, state, zip_code, phone, email, website, image_url, lat, lng",
+          "id, slug, name, category, description, address, city, state, zip_code, phone, email, website, image_url, lat, lng, hours, menu_url, owner_id",
         )
         .eq("slug", slug)
         .eq("status", "ACTIVE")
@@ -478,11 +493,9 @@ export default function PlaceProfileClient() {
   const wikiHref = `/wiki/${slug}`;
   const locality = formatLocality(place);
   const hasCoords = place.lat != null && place.lng != null;
-  const websiteHref = place.website
-    ? /^https?:\/\//i.test(place.website)
-      ? place.website
-      : `https://${place.website}`
-    : null;
+  const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+    [place.name, place.address, locality].filter(Boolean).join(", "),
+  )}`;
 
   return (
     <article className="space-y-8">
@@ -493,68 +506,92 @@ export default function PlaceProfileClient() {
         <ArrowLeft className="h-3.5 w-3.5" /> All places
       </Link>
 
-      <header className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-          {place.category && <span>{place.category}</span>}
+      <header className="grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-start">
+        <div className="space-y-4">
+          <h1 className={`${display.className} text-balance text-5xl font-extrabold leading-[0.92] text-foreground md:text-7xl`}>
+            {place.name}
+          </h1>
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            {[place.category, place.city].filter(Boolean).join(" in ")}
+            {place.claimed && (
+              <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+                <BadgeCheck className="h-4 w-4 text-[#7401df] dark:text-[#b98aff]" /> Run by the business
+              </span>
+            )}
+          </p>
+          {place.description && <p className="max-w-2xl text-lg leading-relaxed">{place.description}</p>}
+          <div className="flex flex-wrap gap-3 pt-1">
+            {place.phone && (
+              <Button asChild size="lg" className="h-12 bg-foreground px-5 text-base text-background hover:bg-foreground/85">
+                <a href={`tel:${place.phone}`}><Phone className="h-4 w-4" /> Call</a>
+              </Button>
+            )}
+            {place.address && (
+              <Button asChild size="lg" variant="outline" className="h-12 px-5 text-base">
+                <a href={directions} target="_blank" rel="noopener noreferrer"><MapPin className="h-4 w-4" /> Directions</a>
+              </Button>
+            )}
+            {place.menuUrl && (
+              <Button asChild size="lg" variant="outline" className="h-12 px-5 text-base">
+                <a href={place.menuUrl} target="_blank" rel="noopener noreferrer"><UtensilsCrossed className="h-4 w-4" /> Menu</a>
+              </Button>
+            )}
+          </div>
         </div>
-        <h1 className="text-3xl font-black tracking-tight text-foreground md:text-5xl">
-          {place.name}
-        </h1>
-        {place.description && (
-          <p className="max-w-3xl text-base text-muted-foreground">{place.description}</p>
-        )}
-        <div className="flex flex-wrap items-center gap-4 text-sm">
-          {(place.address || locality) && (
-            <span className="inline-flex items-center gap-1 text-muted-foreground">
-              <MapPin className="h-3.5 w-3.5" />
-              {[place.address, locality].filter(Boolean).join(", ")}
-            </span>
+        <div className="space-y-5">
+          {place.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={place.imageUrl} alt={place.name} className="aspect-[4/3] w-full rounded-lg object-cover" />
           )}
+          <dl className="space-y-3 text-sm">
+            {(place.address || locality) && (
+              <div className="flex gap-3">
+                <dt><MapPin className="mt-0.5 h-4 w-4 text-muted-foreground" aria-label="Address" /></dt>
+                <dd>{[place.address, locality].filter(Boolean).join(", ")}</dd>
+              </div>
+            )}
+            {place.hours && (
+              <div className="flex gap-3">
+                <dt><Clock className="mt-0.5 h-4 w-4 text-muted-foreground" aria-label="Hours" /></dt>
+                <dd className="whitespace-pre-line">{place.hours}</dd>
+              </div>
+            )}
+            {place.phone && (
+              <div className="flex gap-3">
+                <dt><Phone className="mt-0.5 h-4 w-4 text-muted-foreground" aria-label="Phone" /></dt>
+                <dd>{place.phone}</dd>
+              </div>
+            )}
+            {place.email && (
+              <div className="flex min-w-0 gap-3">
+                <dt><Mail className="mt-0.5 h-4 w-4 text-muted-foreground" aria-label="Email" /></dt>
+                <dd className="min-w-0 break-words"><a href={`mailto:${place.email}`} className="underline underline-offset-4">{place.email}</a></dd>
+              </div>
+            )}
+            {place.website && (
+              <div className="flex min-w-0 gap-3">
+                <dt><Globe className="mt-0.5 h-4 w-4 text-muted-foreground" aria-label="Website" /></dt>
+                <dd className="min-w-0 break-words">
+                  <a href={place.website} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+                    {new URL(place.website).hostname.replace(/^www\./, "")}
+                  </a>
+                </dd>
+              </div>
+            )}
+          </dl>
         </div>
       </header>
 
-      {/* Hero image */}
-      {place.imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={place.imageUrl}
-          alt={place.name}
-          className="h-64 w-full rounded-2xl border border-border object-cover md:h-80"
-        />
-      )}
+      <PlaceRewards placeId={place.id} placeName={place.name} user={currentUser} />
 
-      {/* Contact details */}
-      {(place.phone || place.email || websiteHref) && (
-        <section className="grid gap-3 rounded-2xl border border-border bg-card p-6 sm:grid-cols-3">
-          {place.phone && (
-            <a
-              href={`tel:${place.phone}`}
-              className="inline-flex items-center gap-2 text-sm text-foreground hover:text-[#74ddc7]"
-            >
-              <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="truncate">{place.phone}</span>
-            </a>
-          )}
-          {place.email && (
-            <a
-              href={`mailto:${place.email}`}
-              className="inline-flex items-center gap-2 text-sm text-foreground hover:text-[#74ddc7]"
-            >
-              <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="truncate">{place.email}</span>
-            </a>
-          )}
-          {websiteHref && (
-            <a
-              href={websiteHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-sm text-foreground hover:text-[#74ddc7]"
-            >
-              <Globe className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="truncate">{place.website}</span>
-            </a>
-          )}
+      {!place.claimed && (
+        <section className="flex flex-col gap-4 rounded-lg border border-border px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            <span className="font-semibold">Do you run {place.name}?</span> Claim this page to correct it and offer rewards to listeners.
+          </p>
+          <Button asChild className="h-11 shrink-0 bg-[#7401df] px-5 text-white hover:bg-[#6200bd]">
+            <Link href={`/places/claim?place=${encodeURIComponent(slug)}`}>Claim this page</Link>
+          </Button>
         </section>
       )}
 
@@ -606,7 +643,7 @@ export default function PlaceProfileClient() {
             )
           ) : (
             <Link
-              href="/login"
+              href={`/login?next=${encodeURIComponent(pathname ?? "/places")}`}
               className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-sm font-bold text-black hover:bg-white/90"
             >
               Sign in to check in

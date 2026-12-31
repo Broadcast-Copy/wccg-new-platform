@@ -22,7 +22,6 @@ import {
   BookOpen,
   Trees,
   Swords,
-  Plus,
   Star,
   X,
   UserCheck,
@@ -558,6 +557,9 @@ export default function CommunityServicesPage() {
                   </p>
                 </div>
               </div>
+              <Button className="self-start bg-[#7401df] text-white hover:bg-[#6200bd] sm:ml-auto sm:self-auto" asChild>
+                <Link href="/places">Restaurants and businesses</Link>
+              </Button>
               <Button
                 variant="outline"
                 onClick={() => setShowSplash(true)}
@@ -694,22 +696,21 @@ export default function CommunityServicesPage() {
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-teal-500/10 border border-teal-500/20">
                 <UserCheck className="h-7 w-7 text-teal-600 dark:text-teal-400" />
               </div>
-              <h2 className="text-2xl font-bold tracking-tight text-foreground">Claim &amp; Manage Your Listing</h2>
+              <h2 className="text-2xl font-bold tracking-tight text-foreground">Run a local business?</h2>
               <p className="text-muted-foreground">
-                Are you a government office, utility provider, or community service organization?
-                Claim your listing to keep your contact information current and manage your public profile
-                through your WCCG dashboard.
+                Restaurants, shops and services have their own pages. Claim yours to keep the details right
+                and let listeners spend their points with you.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <Button size="lg" className="bg-teal-600 hover:bg-teal-500 text-white" asChild>
-                  <Link href="/my/directory"><UserCheck className="mr-2 h-4 w-4" /> Claim Your Listing</Link>
+                  <Link href="/places/claim"><UserCheck className="mr-2 h-4 w-4" /> Claim your page</Link>
                 </Button>
                 <Button variant="outline" size="lg" className="border-border text-muted-foreground hover:text-foreground" asChild>
-                  <Link href="/my/directory"><Plus className="mr-2 h-4 w-4" /> Add New Service</Link>
+                  <Link href="/places">See local businesses</Link>
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Free for all government &amp; community services. Log in or create an account to get started.
+                Claiming is free. The station checks each claim before the page changes hands.
               </p>
             </div>
           </section>
@@ -879,15 +880,6 @@ function ServiceCard({
           <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] text-teal-600 dark:text-teal-400 hover:text-teal-500 dark:text-teal-300 flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
             <Navigation className="h-3 w-3" /> Directions
           </a>
-          {!listing.claimed && (
-            <Link
-              href={`/my/directory?claim=${listing.id}`}
-              className="text-[11px] text-amber-600 dark:text-amber-400 hover:text-amber-500 dark:text-amber-300 flex items-center gap-1 ml-auto"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <UserCheck className="h-3 w-3" /> Claim
-            </Link>
-          )}
         </div>
       </div>
     </div>

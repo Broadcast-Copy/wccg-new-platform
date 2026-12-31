@@ -38,6 +38,7 @@ import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/hooks/use-auth";
 import { useSupabase } from "@/components/providers/supabase-provider";
 import { Search } from "lucide-react";
+import { toast } from "sonner";
 
 // ─── Constants ─────────────────────────────────────────────────────────
 
@@ -82,6 +83,8 @@ interface DirectoryListing {
   website: string | null;
   status: string;
   createdAt: string;
+  ownerId: string | null;
+  slug: string;
 }
 
 interface ListingFormData {
@@ -205,6 +208,8 @@ export default function MyDirectoryPage() {
         website: (row.website as string) ?? null,
         status: (row.status as string) ?? "ACTIVE",
         createdAt: (row.created_at as string) ?? "",
+        ownerId: (row.owner_id as string) ?? null,
+        slug: (row.slug as string) ?? "",
       })));
     } else {
       setListings([]);
@@ -279,7 +284,6 @@ export default function MyDirectoryPage() {
         phone: formData.phone || null,
         email: formData.email || null,
         website: formData.website || null,
-        status: "ACTIVE",
       };
       if (!user) return;
       if (editingId) {
@@ -309,6 +313,7 @@ export default function MyDirectoryPage() {
           .from("directory_listings")
           .insert({ ...payload, slug, owner_id: user.id });
         if (error) throw new Error(error.message);
+        toast.success("Sent to the station. Your listing appears once it is approved.");
       }
       closeForm();
       await searchListings();
@@ -722,6 +727,7 @@ export default function MyDirectoryPage() {
                   )}
                 </div>
 
+                {listing.ownerId === user.id ? (
                 <div className="flex gap-2 pt-1">
                   <Button
                     variant="outline"
@@ -747,6 +753,13 @@ export default function MyDirectoryPage() {
                     Delete
                   </Button>
                 </div>
+                ) : (
+                  !listing.ownerId && (
+                    <Button variant="outline" size="sm" asChild>
+                      <Link href={`/places/claim?place=${encodeURIComponent(listing.slug)}`}>Claim this page</Link>
+                    </Button>
+                  )
+                )}
               </CardContent>
             </Card>
           ))}

@@ -179,6 +179,7 @@ function getRoleItems(flags: {
       items: [
         { href: "/my/admin/campaigns", label: "Campaigns", icon: Megaphone },
         { href: "/my/admin/audience", label: "Audience Growth", icon: BarChart3 },
+        { href: "/my/admin/business-pages", label: "Business Pages", icon: Building2 },
         { href: "/my/admin/reports", label: "Reports", icon: BarChart3 },
         { href: "/my/admin/programming", label: "Programming", icon: Radio },
         { href: "/my/events", label: "Events Manager", icon: CalendarDays },
