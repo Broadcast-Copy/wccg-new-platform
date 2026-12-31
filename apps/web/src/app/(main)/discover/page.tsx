@@ -297,42 +297,22 @@ export default function DiscoverPage() {
         </div>
       </section>
 
-      {/* ── Advertise With Us CTA ────────────────────────────────────── */}
+      {/* ── Advertise ────────────────────────────────────────────────── */}
       <section>
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0d9488] to-[#7401df] p-8 md:p-12">
-          {/* Decorative pattern */}
-          <div className="absolute inset-0 opacity-10" style={{
-            backgroundImage:
-              "radial-gradient(circle at 20% 80%, rgba(255,255,255,0.3) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(255,255,255,0.2) 0%, transparent 50%)",
-          }} />
-
-          <div className="relative flex flex-col items-center gap-6 text-center sm:flex-row sm:text-left">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/10 backdrop-blur-sm">
-              <Megaphone className="h-8 w-8 text-white" />
-            </div>
-
-            <div className="flex-1 space-y-2">
-              <h2 className="text-2xl font-bold tracking-tight text-white">
-                Advertise With Us
-              </h2>
-              <p className="max-w-lg text-sm text-white/70">
-                Reach thousands of engaged listeners across the Fayetteville
-                metro area and 9 surrounding NC counties. WCCG 104.5 FM puts your
-                message in front of the community that matters most.
-              </p>
-            </div>
-
-            <Button
-              size="lg"
-              className="shrink-0 rounded-full bg-white text-[#0d9488] font-bold hover:bg-white/90 px-6"
-              asChild
-            >
-              <Link href="/advertise">
-                Get Started
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-            </Button>
+        <div className="flex flex-col items-start justify-between gap-6 rounded-lg bg-[#d90416] p-8 text-white sm:flex-row sm:items-center md:p-10">
+          <div className="space-y-2">
+            <h2 className="text-2xl font-bold tracking-tight">Put your business on 104.5</h2>
+            <p className="max-w-lg text-white/90">
+              Commercials for Fayetteville and Hope Mills, from $25 each. Pick your hours and see the price.
+            </p>
           </div>
+          <Button
+            size="lg"
+            className="shrink-0 rounded-md bg-white px-6 font-bold text-[#b00312] hover:bg-white/90"
+            asChild
+          >
+            <Link href="/advertise">Build an ad plan</Link>
+          </Button>
         </div>
       </section>
     </div>
