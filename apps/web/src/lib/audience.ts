@@ -76,6 +76,13 @@ export function sum(points: Points, start: string, end: string): number | null {
   return inside.length ? inside.reduce((s, [, v]) => s + v, 0) : null;
 }
 
+/** Whether at least 80% of a calendar month has data, so totals can be compared. */
+export function mostOfMonth(points: Points, first: string): boolean {
+  const [y, m] = first.split("-").map(Number);
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return points.filter(([d]) => d.slice(0, 7) === first.slice(0, 7)).length >= days * 0.8;
+}
+
 /** Same-length period just before, only when nearly all its days have data. */
 export function previousSum(points: Points, start: string, end: string): number | null {
   const n = daysBetween(start, end);

@@ -14,7 +14,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { TrendChart, type Mark } from "@/components/audience/charts";
 import { Button } from "@/components/ui/button";
 import {
-  addDays, buckets, levelAt, longDay, netChange, previousSum, signed, sum,
+  addDays, buckets, levelAt, longDay, mostOfMonth, netChange, previousSum, signed, sum,
   type Bucket, type Metric, type Range, type Series,
 } from "@/lib/audience";
 import { STATIONS } from "@/lib/stations";
@@ -79,6 +79,7 @@ export default function AudiencePage() {
   const mainEnd = [listenEnd, main[main.length - 1]?.[0]].filter((d) => d !== undefined).sort().pop();
   const mainBuckets = main.length ? buckets("12m", mainEnd!, 24) : [];
   const mainMarks = marks(mainBuckets, (b) => sum(main, b.start, b.end));
+  const newest = [socialEnd, listenEnd].filter((d) => d !== undefined).sort().pop();
   const [before, latest] = [main[main.length - 2], main[main.length - 1]];
 
   return (
@@ -125,6 +126,33 @@ export default function AudiencePage() {
               {table ? "Show charts" : "Show tables"}
             </Button>
           </div>
+
+          {newest && (
+            <section className="space-y-4">
+              <SectionTitle title="Gains and losses by month" note={`Data through ${longDay(newest)}`} />
+              <MonthTable
+                heads={[...social.map((s) => s.name), "Main 104.5 stream", "Other streams"]}
+                rows={buckets("12m", newest).map((b, i, all) => ({
+                  month: b.label,
+                  cells: [
+                    ...social.map((s): Cell => {
+                      const net = netChange(find(s.id, "followers"), b.start, b.end);
+                      return { text: net === null ? null : signed(net), change: net };
+                    }),
+                    versus(all[i - 1] ?? buckets("12m", addDays(b.start, -1))[11], b, (x) => sum(main, x.start, x.end), one),
+                    versus(all[i - 1], b, (x) => add(streams.map((s) => sum(find(s.id, "sessions"), x.start, x.end))), whole, (x) =>
+                      streams.some((s) => mostOfMonth(find(s.id, "sessions"), x.start))),
+                  ],
+                }))}
+              />
+              <p className="max-w-3xl text-xs text-muted-foreground">
+                Social columns are {social.map((s) => s.people).includes("subscribers") ? "followers or subscribers" : "followers"} gained
+                or lost that month. The main stream shows average listeners at a time and the other streams show listening
+                sessions, each with the change from the
+                month before when both months are covered.
+              </p>
+            </section>
+          )}
 
           <section className="space-y-4">
             <SectionTitle title="Social media" note={socialEnd ? `Data through ${longDay(socialEnd)}` : undefined} />
@@ -278,6 +306,62 @@ const marks = (list: Bucket[], value: (b: Bucket) => number | null): Mark[] =>
 const month = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
 const cell = (n: number | null) => (n === null ? "No data" : whole(n));
+
+interface Cell {
+  text: string | null;
+  /** Up or down; null when there is nothing to compare with. */
+  change: number | null;
+  /** The change in words, when `text` is not already the change. */
+  note?: string;
+}
+
+const add = (list: (number | null)[]) =>
+  list.every((n) => n === null) ? null : list.reduce<number>((t, n) => t + (n ?? 0), 0);
+
+function versus(prev: Bucket | undefined, now: Bucket, value: (b: Bucket) => number | null, format: (n: number) => string, full: (b: Bucket) => boolean = () => true): Cell {
+  const n = value(now);
+  const p = prev && full(prev) && full(now) ? value(prev) : null;
+  const change = n === null || p === null ? null : Math.round((n - p) * 10) / 10;
+  return { text: n === null ? null : format(n), change, note: change === null ? undefined : signed(change) };
+}
+
+function MonthTable({ heads, rows }: { heads: string[]; rows: { month: string; cells: Cell[] }[] }) {
+  return (
+    <div className="overflow-x-auto rounded-xl border border-border bg-card">
+      <table className="w-full min-w-[40rem] text-sm">
+        <thead className="text-xs text-muted-foreground">
+          <tr>
+            <th className="sticky left-0 bg-card px-4 py-3 text-left font-medium">Month</th>
+            {heads.map((h) => <th key={h} className="px-4 py-3 text-right font-medium">{h}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {[...rows].reverse().map((r) => (
+            <tr key={r.month} className="border-t border-border">
+              <th className="sticky left-0 whitespace-nowrap bg-card px-4 py-2 text-left font-normal text-muted-foreground">{r.month}</th>
+              {r.cells.map((c, i) => {
+                const Icon = !c.change ? null : c.change > 0 ? ArrowUp : ArrowDown;
+                return (
+                  <td key={heads[i]} className="whitespace-nowrap px-4 py-2 text-right tabular-nums text-foreground">
+                    {c.text === null ? (
+                      <span className="text-muted-foreground">No data</span>
+                    ) : (
+                      <span className="inline-flex items-center justify-end gap-1">
+                        {c.note && <span className="mr-1">{c.text}</span>}
+                        {Icon && <Icon className={`h-3.5 w-3.5 ${c.change! > 0 ? "text-[#257de0]" : "text-[#ec4647]"}`} aria-hidden />}
+                        <span className={c.note ? "text-muted-foreground" : ""}>{c.note ?? c.text}</span>
+                      </span>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 function SectionTitle({ title, note }: { title: string; note?: string }) {
   return (
