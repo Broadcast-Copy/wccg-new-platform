@@ -1,4 +1,4 @@
-// Proof for migration 127 (claiming pages, spending points at businesses).
+// Proof for migration 130 (claiming pages, spending points at businesses).
 // Runs the real migration in an in-memory Postgres; never touches the live
 // database.
 //   npm i --no-save @electric-sql/pglite   (anywhere)
@@ -35,6 +35,11 @@ create function user_points_enforce_balance() returns trigger language plpgsql s
 create trigger e before insert or update on user_points for each row execute function user_points_enforce_balance();
 create function points_history_sync_balance() returns trigger language plpgsql security definer as $$ begin insert into public.user_points(user_id) values (coalesce(new.user_id, old.user_id)) on conflict (user_id) do update set updated_at = now(); return null; end $$;
 create trigger s after insert or update or delete on points_history for each row execute function points_history_sync_balance();
+create schema storage; grant usage on schema storage to anon, authenticated;
+create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+create table storage.objects(id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+alter table storage.objects enable row level security; grant all on storage.objects to anon, authenticated;
+create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant execute on functions to anon, authenticated;`);
 await db.exec(read("001_directory_listings.sql"));
@@ -78,10 +83,10 @@ eq("the rival claim is closed", await one("select status from place_claims where
 await refused("a claimed page cannot be claimed again", FAN, claim, ["rib"], "already been claimed");
 
 // ── What an owner may change ──
-await as(OWNER, `update directory_listings set hours='11 to 9', featured=true, status='INACTIVE', slug='x', category='Churches', owner_id='${OWNER}' where id='rib'`);
+await as(OWNER, `update directory_listings set hours='[null,"11:00-21:00",null,null,null,null,"18:00-02:00"]', featured=true, status='INACTIVE', slug='x', category='Churches', owner_id='${OWNER}' where id='rib'`);
 eq("owners edit details but not status, featured, slug or category",
-  (await db.query("select hours, featured, status, slug, category from directory_listings where id='rib'")).rows[0],
-  { hours: "11 to 9", featured: false, status: "ACTIVE", slug: "test-ribs", category: "Restaurants" });
+  (await db.query("select hours->>6 hours, featured, status, slug, category from directory_listings where id='rib'")).rows[0],
+  { hours: "18:00-02:00", featured: false, status: "ACTIVE", slug: "test-ribs", category: "Restaurants" });
 await as(OWNER, "delete from directory_listings where id='rib'");
 eq("owners cannot delete a live page", await one("select count(*)::int from directory_listings where id='rib'"), 1);
 await as(FAN, `insert into directory_listings(id,name,slug,category,owner_id,featured) values ('new','New Spot','new','Restaurants','${FAN}',true)`);
@@ -92,9 +97,18 @@ await as(ADMIN, "select review_new_place('new',true)");
 eq("staff publish it as that person's page", (await as(FAN, "select status, claimed_at is not null c, place_counter_key('new') is not null k from directory_listings where id='new'"))[0], { status: "ACTIVE", c: true, k: true });
 
 // ── Rewards ──
-const save = "select save_place_offer(null,$1,$2,null,$3,$4,30) id";
+const save = "select save_place_offer(null,$1,$2,null,$3,$4,30,$1||'/a.jpg') id";
 await refused("strangers cannot add a reward", FAN, save, ["rib", "$5 off", 500, 2], "do not manage");
 const o1 = (await as(OWNER, save, ["rib", "$5 off any plate", 500, 2]))[0].id;
+await refused("a reward needs a photo from its own page", OWNER, "select save_place_offer(null,'rib','$5 off',null,500,2,30,'cut/a.jpg')", [], "Add a photo");
+const photo = "insert into storage.objects(bucket_id,name) values ('place-photos',$1)";
+await as(OWNER, photo, ["rib/a.jpg"]);
+eq("an owner adds photos to their own page", await one("select count(*)::int from storage.objects"), 1);
+await refused("but not to someone else's", OWNER, photo, ["cut/a.jpg"], "row-level security");
+await as(OWNER, "update storage.objects set name='rib/c.jpg'");
+await as(OWNER, "delete from storage.objects");
+eq("an approved photo cannot be swapped", await one("select name from storage.objects"), "rib/a.jpg");
+await refused("hours need all seven days", OWNER, "update directory_listings set hours='[null]' where id='rib'", [], "hours_week");
 eq("$5 costs 500 points", await one("select points_cost from place_offers where id=$1", [o1]), 500);
 eq("listeners do not see an unapproved reward", (await as(FAN, "select * from place_offers")).length, 0);
 await refused("an owner cannot approve it", OWNER, "select set_place_offer_status($1,'active')", [o1], "approves this reward first");
@@ -154,7 +168,7 @@ await refused("only managers change what a point is worth", OWNER, "select set_p
 await as(ADMIN, "select set_place_reward_settings(true,250,15,null)");
 eq("one setting reprices every reward", await one("select points_cost from place_offers where id=$1", [o1]), 1250);
 ok("opening every category works", !!(await as(ADMIN, save, ["cut", "$5 off a cut", 500, 5]))[0].id);
-await as(OWNER, "select save_place_offer($1,'rib','$50 off',null,5000,5,30)", [o1]);
+await as(OWNER, "select save_place_offer($1,'rib','$50 off',null,5000,5,30,'rib/b.jpg')", [o1]);
 eq("an edited reward goes back for approval", await one("select status from place_offers where id=$1", [o1]), "pending");
 await as(ADMIN, "select release_place('rib')");
 eq("staff can take a page back", [await one("select owner_id from directory_listings where id='rib'"), await confirm(key, "ZZZZZZ")], [null, "bad_link"]);

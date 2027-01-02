@@ -2,16 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Loader2, Search } from "lucide-react";
+import { Camera, Check, Loader2, Minus, Plus, Search } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { display } from "@/components/places/display-font";
-import { RewardTicket } from "@/components/places/reward-ticket";
+import { HEAD, Night, PAD, RED, SHADE, Shot, WHITE, WORDS } from "@/components/places/flash";
+import { PlaceRow } from "@/components/places/place-row";
 import { createClient } from "@/lib/supabase/client";
-import { searchTerm } from "@/lib/places";
+import { PLACE_CATEGORIES, dollars, points, searchTerm } from "@/lib/places";
 
 interface Row {
   id: string;
@@ -32,6 +28,13 @@ export function ClaimClient() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [open, setOpen] = useState<string[] | null>([]);
+  const [kind, setKind] = useState("Restaurants");
+  const [named, setNamed] = useState("");
+  const [amount, setAmount] = useState(5);
+  const [limit, setLimit] = useState(25);
+  /** Their own photo, shown from this device only. */
+  const [mine, setMine] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -40,12 +43,15 @@ export function ClaimClient() {
       const slug = new URLSearchParams(window.location.search).get("place");
       const [u, s, p] = await Promise.all([
         supabase.auth.getUser(),
-        supabase.from("place_reward_settings").select("points_per_dollar").maybeSingle(),
+        supabase.from("place_reward_settings").select("points_per_dollar, categories").maybeSingle(),
         slug ? supabase.from("directory_listings").select(COLUMNS).eq("slug", slug).eq("status", "ACTIVE").maybeSingle() : null,
       ]);
       if (!active) return;
       setUser(u.data.user ?? null);
-      if (s.data) setRate(s.data.points_per_dollar);
+      if (s.data) {
+        setRate(s.data.points_per_dollar);
+        setOpen(s.data.categories);
+      }
       if (p?.data) setPlace(p.data as Row);
     })();
     return () => {
@@ -98,129 +104,213 @@ export function ClaimClient() {
 
   const loginHref = `/login?next=${encodeURIComponent(`/places/claim${place ? `?place=${place.slug}` : ""}`)}`;
 
-  return (
-    <div className="space-y-14 pb-10">
-      <header className="grid items-center gap-10 bg-[#7401df] px-6 py-10 text-white sm:px-10 lg:grid-cols-[1.25fr_1fr] lg:py-14">
-        <div>
-          <h1 className={`${display.className} text-balance text-5xl font-extrabold leading-[0.9] md:text-7xl`}>
-            Turn WCCG listeners into your customers
-          </h1>
-          <p className="mt-5 max-w-lg text-lg leading-relaxed">
-            Claim your page for free. Listeners earn points for tuning in, and you give them a reason to spend those points with you.
-          </p>
-        </div>
-        <figure className="space-y-3">
-          <RewardTicket title="$5 off any plate" place="Your restaurant" cost={5 * rate} />
-          <figcaption className="text-sm">An example of the reward listeners would see.</figcaption>
-        </figure>
-      </header>
+  const reward = `$${amount} off ${NOUN[kind] ?? "your visit"}`;
+  const cost = amount * rate;
+  const name = named.trim() || (kind === "Restaurants" ? "Your restaurant" : "Your business");
 
-      <section id="claim" className="grid gap-10 lg:grid-cols-[1fr_1fr]">
-        <div className="space-y-5">
+  return (
+    <Night>
+      <header className="relative lg:min-h-[50rem]">
+        <div className="relative h-[27rem] lg:absolute lg:inset-0 lg:h-auto">
+          <Shot src="/images/places/owner.webp" focus="max-lg:object-[72%_50%]" eager shade="bg-[linear-gradient(#0000_40%,#080808)] lg:bg-[linear-gradient(#0000_75%,#080808),linear-gradient(90deg,#000d,#0000_68%)]" />
+        </div>
+        <div className={`${PAD} relative -mt-28 lg:mt-0 lg:max-w-[46rem] lg:pb-16 lg:pt-24`}>
           {sent ? (
-            <div className="space-y-4" role="status">
-              <h2 className={`${display.className} flex items-center gap-3 text-4xl font-extrabold leading-none`}>
-                <Check className="h-8 w-8 text-primary" /> Claim sent
-              </h2>
-              <p className="text-lg">The station will check that {place?.name} is yours, and may call the number you gave. You&apos;ll get a notification here when it&apos;s answered.</p>
-              <Button asChild className="h-11"><Link href="/my/business">See my claims</Link></Button>
+            <div className="space-y-5 text-lg leading-snug" role="status">
+              <h1 className={`${H1} flex items-center gap-3`}><Check className="h-12 w-12 shrink-0" strokeWidth={3.5} /> Claim sent</h1>
+              <p>The station will check that {place?.name} is yours, and may call the number you gave. You&apos;ll get a notification here when it&apos;s answered.</p>
+              <Link href="/my/business" className={WHITE}>See my claims</Link>
             </div>
           ) : !place ? (
             <>
-              <h2 className={`${display.className} text-4xl font-extrabold leading-none`}>Find your business</h2>
-              <div className="relative">
-                <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  type="search"
-                  aria-label="Business name"
-                  placeholder="Business name"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  className="h-12 pl-10 text-base"
-                />
+              <h1 className={H1}>Put your place in front of 104.5</h1>
+              <p className="mb-6 mt-4 max-w-[30rem] text-lg leading-snug text-white/90 lg:mt-5 lg:text-[1.375rem]">
+                Claiming is free. You choose what listeners can get, and how many you give out each month.
+              </p>
+              <div className="max-w-xl">
+                <label htmlFor="find" className="mb-2 block text-[1.0625rem] font-bold">Find your business</label>
+                <div className="relative">
+                  <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-black/60" />
+                  <input id="find" type="search" placeholder="Business name" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} className={`${FIELD} h-16 pl-12 text-xl`} />
+                </div>
+                {results && (
+                  <ul className="mt-2 rounded-2xl bg-[#080808]/90 px-4">
+                    {results.map((r) => (
+                      <li key={r.id}>
+                        <PlaceRow
+                          name={r.name}
+                          detail={[r.category, r.city].filter(Boolean).join(", ")}
+                          side={
+                            r.owner_id ? (
+                              <span className="text-white/65">Already claimed</span>
+                            ) : (
+                              <button type="button" className={`${WHITE} h-11 px-4 text-base`} aria-label={`Claim ${r.name}`} onClick={() => setPlace(r)}>Claim</button>
+                            )
+                          }
+                        />
+                      </li>
+                    ))}
+                    {results.length === 0 && (
+                      <li className="py-4 text-lg">We don&apos;t have that one yet. <Link href="/my/directory" className="font-bold underline underline-offset-4">Add your business</Link></li>
+                    )}
+                  </ul>
+                )}
               </div>
-              {results && (
-                <ul className="divide-y divide-border border-y border-border">
-                  {results.map((r) => (
-                    <li key={r.id} className="flex items-center justify-between gap-4 py-3">
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold">{r.name}</p>
-                        <p className="truncate text-sm text-muted-foreground">{[r.category, r.city].filter(Boolean).join(", ")}</p>
-                      </div>
-                      {r.owner_id ? (
-                        <span className="shrink-0 text-sm text-muted-foreground">Already claimed</span>
-                      ) : (
-                        <Button variant="outline" className="h-11 shrink-0" onClick={() => setPlace(r)}>This is mine</Button>
-                      )}
-                    </li>
-                  ))}
-                  {results.length === 0 && (
-                    <li className="py-4 text-muted-foreground">
-                      We don&apos;t have that one yet.{" "}
-                      <Link href="/my/directory" className="font-semibold text-foreground underline underline-offset-4">Add your business</Link>
-                    </li>
-                  )}
-                </ul>
-              )}
             </>
           ) : (
             <>
-              <div>
-                <h2 className={`${display.className} text-4xl font-extrabold leading-none`}>Claim {place.name}</h2>
-                <button type="button" className="mt-2 text-sm underline underline-offset-4" onClick={() => setPlace(null)}>
-                  Choose a different business
-                </button>
+              <h1 className={`${H1} [overflow-wrap:anywhere]`}>Claim {place.name}</h1>
+              <button type="button" className="mt-2 min-h-11 text-lg underline underline-offset-4" onClick={() => setPlace(null)}>Choose a different business</button>
+              <div className="mt-4 max-w-xl text-lg leading-snug">
+                {place.owner_id ? (
+                  <p>This page is already claimed. If that&apos;s wrong, <Link href="/contact" className="font-bold underline underline-offset-4">tell the station</Link>.</p>
+                ) : !user ? (
+                  <div className="space-y-4">
+                    <p>Sign in first, so the page can be linked to you.</p>
+                    <Link href={loginHref} className={RED}>Sign in</Link>
+                  </div>
+                ) : (
+                  <form onSubmit={submit} className="space-y-4">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field id="name" label="Your name" autoComplete="name" required />
+                      <Field id="role" label="Your role" placeholder="Owner or manager" required />
+                      <Field id="phone" label="Phone we can call" type="tel" autoComplete="tel" required />
+                      <Field id="email" label="Business email (optional)" type="email" autoComplete="email" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label htmlFor="note" className={LABEL}>Anything that helps us confirm it&apos;s yours (optional)</label>
+                      <textarea id="note" name="note" rows={3} maxLength={1000} className={`${FIELD} py-3`} />
+                    </div>
+                    {error && <p role="alert" className="font-bold">{error}</p>}
+                    <button type="submit" disabled={busy} className={`${RED} w-full sm:w-auto`}>
+                      {busy && <Loader2 className="h-5 w-5 animate-spin" />} Send my claim
+                    </button>
+                    <p className="text-base text-white/75">Only station staff see these contact details.</p>
+                  </form>
+                )}
               </div>
-              {place.owner_id ? (
-                <p>This page is already claimed. If that&apos;s wrong, <Link href="/contact" className="font-semibold underline underline-offset-4">tell the station</Link>.</p>
-              ) : !user ? (
-                <div className="space-y-3">
-                  <p>Sign in first, so the page can be linked to you.</p>
-                  <Button asChild className="h-11 bg-[#7401df] px-6 text-white hover:bg-[#6200bd]"><Link href={loginHref}>Sign in</Link></Button>
-                </div>
-              ) : (
-                <form onSubmit={submit} className="space-y-4">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Field id="name" label="Your name" autoComplete="name" required />
-                    <Field id="role" label="Your role, such as owner or manager" required />
-                    <Field id="phone" label="Phone number we can call" type="tel" autoComplete="tel" required />
-                    <Field id="email" label="Business email (optional)" type="email" autoComplete="email" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="note">Anything that helps us confirm it&apos;s yours (optional)</Label>
-                    <Textarea id="note" name="note" rows={3} maxLength={1000} />
-                  </div>
-                  {error && <p role="alert" className="font-medium text-destructive">{error}</p>}
-                  <Button type="submit" disabled={busy} className="h-12 bg-[#7401df] px-6 text-base text-white hover:bg-[#6200bd]">
-                    {busy && <Loader2 className="h-4 w-4 animate-spin" />} Send my claim
-                  </Button>
-                  <p className="text-sm text-muted-foreground">Only station staff see these contact details.</p>
-                </form>
-              )}
             </>
           )}
         </div>
+      </header>
 
-        <div className="space-y-5 lg:border-l lg:border-border lg:pl-10">
-          <h2 className={`${display.className} text-4xl font-extrabold leading-none`}>How points work for you</h2>
-          <ol className="list-decimal space-y-4 pl-5 marker:font-semibold">
-            <li className="pl-2">You choose the reward and what it&apos;s worth. The station approves it before listeners see it.</li>
-            <li className="pl-2">A listener uses points at your counter and gets a code on their phone.</li>
-            <li className="pl-2">Your cashier types the code into a page on any phone or tablet. No app and no login.</li>
-          </ol>
-          <p>You cover the reward, so you set a monthly limit and how often one person can use it. You see how many people came in and how many came back.</p>
-          <p className="text-muted-foreground">Any business can claim a page now. Points rewards are opening to restaurants first.</p>
+      <ol className={`${PAD} grid gap-x-9 gap-y-7 pt-14 sm:grid-cols-2 lg:grid-cols-4`}>
+        {STEPS.map(([title, text]) => (
+          <li key={title} className="border-t-2 border-white pt-4">
+            <h2 className={`${HEAD} text-[1.75rem]`}>{title}</h2>
+            <p className="mt-2 text-lg leading-snug text-white/75">{text}</p>
+          </li>
+        ))}
+      </ol>
+
+      <section className={`${PAD} grid items-center gap-x-20 gap-y-8 pt-20 lg:grid-cols-[minmax(0,1fr)_26rem]`}>
+        <div className="space-y-6">
+          <h2 className={`${HEAD} max-w-[14ch] text-[2.75rem] lg:text-[4rem]`}>See yours before you claim it</h2>
+          <label className={`${WHITE} cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-white`}>
+            <Camera className="h-5 w-5" /> Try your own photo
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                if (mine) URL.revokeObjectURL(mine);
+                setMine(URL.createObjectURL(file));
+              }}
+            />
+          </label>
+          <p className="max-w-lg text-lg leading-snug text-white/75">{mine ? "Nobody else sees this photo. It stays on your device." : "The photo here is a sample. Yours stays on your device while you try it."}</p>
+          <div className="grid max-w-xl gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor="try-name" className={LABEL}>Your business name</label>
+              <input id="try-name" value={named} maxLength={40} placeholder={name} onChange={(e) => setNamed(e.target.value)} className={FIELD} />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="try-kind" className={LABEL}>Type of place</label>
+              <select id="try-kind" value={kind} onChange={(e) => setKind(e.target.value)} className={FIELD}>
+                {PLACE_CATEGORIES.map((k) => <option key={k}>{k}</option>)}
+              </select>
+            </div>
+            <Stepper label="Take off" value={`$${amount}`} less="One dollar less" more="One dollar more" onChange={(by) => setAmount((v) => Math.min(25, Math.max(1, v + by)))} />
+            <Stepper label="Most each month" value={String(limit)} less="Five fewer" more="Five more" onChange={(by) => setLimit((v) => Math.min(200, Math.max(5, v + by * 5)))} />
+          </div>
+          <p className="max-w-xl text-xl leading-snug" aria-live="polite">
+            A listener pays {points(cost)}. If all {limit} get used, you give up {dollars(amount * limit * 100)} that month, and never more.
+          </p>
+          {open && !open.includes(kind) && (
+            <p className="max-w-xl text-lg leading-snug text-white/75">You can claim your page now. Rewards start with {open.join(", ").toLowerCase() || "restaurants"}, and we&apos;ll tell you when your type opens.</p>
+          )}
+        </div>
+        <div className="relative mx-auto flex h-[42rem] w-full max-w-[26rem] flex-col justify-end overflow-hidden rounded-[2rem]">
+          <Shot key={mine ?? kind} src={mine ?? SAMPLES[kind] ?? "/images/places/owner.webp"} shade={SHADE} />
+          <div className={WORDS}>
+            <p className={`${HEAD} text-[2.625rem] [overflow-wrap:anywhere]`}>{reward}</p>
+            <p className="mb-4 mt-2 text-[1.0625rem] text-white/85 [overflow-wrap:anywhere]">At {named.trim() || name.replace("Your", "your")} for {points(cost)}.</p>
+            <span aria-hidden className={`${RED} w-full`}>Get it for {points(cost)}</span>
+          </div>
         </div>
       </section>
+
+      <dl className={`${PAD} grid gap-x-16 pt-20 lg:grid-cols-2`}>
+        {DEAL.map(([t, d]) => (
+          <div key={t} className="border-t border-white/20 py-5">
+            <dt className={`${HEAD} text-2xl`}>{t}</dt>
+            <dd className="mt-1.5 text-lg leading-snug text-white/75">{d}</dd>
+          </div>
+        ))}
+      </dl>
+    </Night>
+  );
+}
+
+const H1 = `${HEAD} text-[2.875rem] lg:text-[5.25rem]`;
+const LABEL = "block text-[1.0625rem] font-bold";
+const FIELD = "block h-14 w-full rounded-2xl bg-white px-4 text-lg text-black placeholder:text-black/55 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-white [textarea&]:h-auto";
+
+const STEPS = [
+  ["Claim it", "The station checks that it's really yours."],
+  ["Shoot it", "Take a photo of what you're giving. Turn the flash on."],
+  ["Pick the deal", "100 points is $1 off, and you cover it."],
+  ["Type the code", "Your cashier needs no app and no login."],
+];
+
+/** Sample photos for the preview only. Real pages show the business's own. */
+const SAMPLES: Record<string, string> = {
+  Restaurants: "/images/places/burger.webp",
+  "Beauty & Barber": "/images/places/fade.webp",
+  "Auto Services": "/images/places/car.webp",
+};
+
+/** What the sample reward takes money off. */
+const NOUN: Record<string, string> = { Restaurants: "any plate", "Beauty & Barber": "any cut", "Auto Services": "any service", Entertainment: "any ticket", "Home Services": "any job" };
+
+const DEAL = [
+  ["You only give it once per code", "The code works one time, for 15 minutes, and only at your counter."],
+  ["You set the limits", "Choose how many a month, and how long before one person can get it again."],
+  ["The station looks first", "We approve your claim and every reward before listeners see it."],
+  ["You see who came back", "Your page counts how many people came in and how many returned."],
+];
+
+function Stepper({ label, value, less, more, onChange }: { label: string; value: string; less: string; more: string; onChange: (by: 1 | -1) => void }) {
+  const button = "grid h-14 w-14 place-items-center rounded-2xl hover:bg-white/15 focus-visible:outline-3 focus-visible:outline-white";
+  return (
+    <div role="group" aria-label={label} className="space-y-1.5">
+      <p className={LABEL}>{label}</p>
+      <div className="flex items-center justify-between rounded-2xl bg-white/12">
+        <button type="button" aria-label={less} onClick={() => onChange(-1)} className={button}><Minus className="h-5 w-5" /></button>
+        <output className="text-2xl font-bold">{value}</output>
+        <button type="button" aria-label={more} onClick={() => onChange(1)} className={button}><Plus className="h-5 w-5" /></button>
+      </div>
     </div>
   );
 }
 
 function Field({ id, label, ...props }: { id: string; label: string } & React.ComponentProps<"input">) {
   return (
-    <div className="flex flex-col justify-end space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <Input id={id} name={id} maxLength={200} className="h-11" {...props} />
+    <div className="space-y-1.5">
+      <label htmlFor={id} className={LABEL}>{label}</label>
+      <input id={id} name={id} maxLength={200} className={FIELD} {...props} />
     </div>
   );
 }

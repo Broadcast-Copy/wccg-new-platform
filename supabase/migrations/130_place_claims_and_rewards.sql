@@ -5,7 +5,7 @@
 -- in place_reward_settings (Restaurants at first; NULL means every category).
 --
 -- HOW A REDEMPTION WORKS
---   1. The owner proposes a reward worth $X. The points price is always
+--   1. The owner proposes a reward worth $X, with a photo of it. The points price is always
 --      X * points_per_dollar, so one setting changes what a point is worth.
 --      Staff approve the reward before listeners see it.
 --   2. At the counter the listener calls redeem_place_offer: points leave the
@@ -34,9 +34,16 @@
 
 -- ── Directory pages ──────────────────────────────────────────────────
 alter table public.directory_listings
-  add column if not exists hours text,
+  add column if not exists hours jsonb,
   add column if not exists menu_url text,
   add column if not exists claimed_at timestamptz;
+
+-- Seven entries, Sunday first: '11:00-02:00', or null for closed. The same time
+-- twice means open all day.
+do $$ begin
+  alter table public.directory_listings add constraint directory_listings_hours_week
+    check (hours is null or (jsonb_typeof(hours) = 'array' and jsonb_array_length(hours) = 7));
+exception when duplicate_object then null; end $$;
 
 create or replace function public.directory_listings_guard()
 returns trigger language plpgsql set search_path = public as $$
@@ -111,6 +118,7 @@ create table if not exists public.place_offers (
   id uuid primary key default gen_random_uuid(),
   place_id text not null references public.directory_listings(id) on delete cascade,
   title text not null,
+  photo text not null,   -- path in the place-photos bucket
   terms text,
   value_cents int not null check (value_cents between 100 and 10000),
   points_cost int not null check (points_cost > 0),
@@ -131,6 +139,7 @@ create table if not exists public.place_redemptions (
   user_id uuid not null references public.profiles(id) on delete cascade,
   code text not null,
   title text not null,
+  photo text not null,
   value_cents int not null,
   points_cost int not null,
   history_id uuid,
@@ -274,7 +283,7 @@ returns int language sql stable security definer set search_path = public as $$
 $$;
 
 create or replace function public.save_place_offer(
-  p_offer uuid, p_place text, p_title text, p_terms text, p_value_cents int, p_monthly_limit int, p_days_between int)
+  p_offer uuid, p_place text, p_title text, p_terms text, p_value_cents int, p_monthly_limit int, p_days_between int, p_photo text)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare v_id uuid; v_place directory_listings%rowtype; v_cats text[];
 begin
@@ -286,6 +295,9 @@ begin
     raise exception 'Points rewards are not open to % yet.', v_place.category;
   end if;
   if length(btrim(coalesce(p_title, ''))) < 3 then raise exception 'Describe the reward, such as $5 off any plate.'; end if;
+  if p_photo is null or left(p_photo, length(p_place) + 1) <> p_place || '/' or length(p_photo) > 200 then
+    raise exception 'Add a photo of the reward.';
+  end if;
   if p_value_cents is null or p_value_cents not between 100 and 10000 then raise exception 'The value must be from $1 to $100.'; end if;
   if p_monthly_limit is null or p_monthly_limit not between 1 and 1000 then raise exception 'The monthly limit must be from 1 to 1,000.'; end if;
   if p_days_between is null or p_days_between not between 1 and 365 then raise exception 'The wait must be from 1 to 365 days.'; end if;
@@ -293,13 +305,13 @@ begin
     if (select count(*) from place_offers where place_id = p_place and status in ('pending', 'active', 'paused')) >= 5 then
       raise exception 'A page can have 5 rewards at a time.';
     end if;
-    insert into place_offers (place_id, title, terms, value_cents, points_cost, monthly_limit, days_between)
-    values (p_place, left(btrim(p_title), 80), nullif(left(btrim(coalesce(p_terms, '')), 300), ''),
+    insert into place_offers (place_id, title, photo, terms, value_cents, points_cost, monthly_limit, days_between)
+    values (p_place, left(btrim(p_title), 80), p_photo, nullif(left(btrim(coalesce(p_terms, '')), 300), ''),
             p_value_cents, public.place_points_cost(p_value_cents), p_monthly_limit, p_days_between)
     returning id into v_id;
   else
     -- An edited reward goes back to staff, so what they approved is what shows.
-    update place_offers set title = left(btrim(p_title), 80), terms = nullif(left(btrim(coalesce(p_terms, '')), 300), ''),
+    update place_offers set title = left(btrim(p_title), 80), photo = p_photo, terms = nullif(left(btrim(coalesce(p_terms, '')), 300), ''),
       value_cents = p_value_cents, points_cost = public.place_points_cost(p_value_cents),
       monthly_limit = p_monthly_limit, days_between = p_days_between,
       status = 'pending', approved_at = null, reason = null, updated_at = now()
@@ -371,7 +383,7 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   v_uid uuid := auth.uid(); s place_reward_settings%rowtype; o place_offers%rowtype; p directory_listings%rowtype;
   r place_redemptions%rowtype; v_balance int; v_last timestamptz; v_hist uuid; v_code text;
-  v_chars constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';  -- no I, L, O, 0, 1
+  v_chars constant text := '23456789ACDEFGHJKMNPQRTUVWXY';  -- no look-alikes: 0 O, 1 I L, 5 S, 8 B, 2 Z
 begin
   if v_uid is null then raise exception 'Sign in to use your points.'; end if;
   perform public.expire_place_codes();
@@ -413,12 +425,12 @@ begin
         from (select uuid_send(gen_random_uuid()) b) x, generate_series(0, 5) i;
       exit when not exists (select 1 from place_redemptions where place_id = p.id and code = v_code and status = 'issued');
     end loop;
-    insert into place_redemptions (offer_id, place_id, user_id, code, title, value_cents, points_cost, history_id, expires_at)
-    values (o.id, p.id, v_uid, v_code, o.title, o.value_cents, o.points_cost, v_hist, now() + make_interval(mins => s.code_minutes))
+    insert into place_redemptions (offer_id, place_id, user_id, code, title, photo, value_cents, points_cost, history_id, expires_at)
+    values (o.id, p.id, v_uid, v_code, o.title, o.photo, o.value_cents, o.points_cost, v_hist, now() + make_interval(mins => s.code_minutes))
     returning * into r;
   end if;
   return jsonb_build_object('id', r.id, 'code', r.code, 'expires_at', r.expires_at, 'points_cost', r.points_cost,
-    'title', r.title, 'balance', (select balance from user_points where user_id = v_uid));
+    'offer_id', r.offer_id, 'title', r.title, 'photo', r.photo, 'balance', (select balance from user_points where user_id = v_uid));
 end $$;
 
 create or replace function public.cancel_place_code(p_id uuid)
@@ -448,7 +460,7 @@ begin
   end if;
   update place_redemptions set status = 'used', used_at = now() where id = r.id;
   select terms into v_terms from place_offers where id = r.offer_id;
-  return jsonb_build_object('result', 'ok', 'title', r.title, 'value_cents', r.value_cents, 'terms', v_terms);
+  return jsonb_build_object('result', 'ok', 'title', r.title, 'photo', r.photo, 'value_cents', r.value_cents, 'terms', v_terms);
 end $$;
 
 create or replace function public.counter_place_name(p_key uuid)
@@ -553,12 +565,28 @@ begin
     'stock_left', case when v_limited then r.stock_count - 1 end);
 end $$;
 
+-- ── Photos ───────────────────────────────────────────────────────────
+-- Owners add files under their own page's folder. Nobody replaces a file, so
+-- the photo staff approved is the photo listeners see.
+do $$ begin
+  if to_regclass('storage.objects') is null then return; end if;
+  insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('place-photos', 'place-photos', true, 5242880, array['image/jpeg'])
+  on conflict (id) do nothing;
+  drop policy if exists "place photos: owners add" on storage.objects;
+  create policy "place photos: owners add" on storage.objects for insert to authenticated
+    with check (bucket_id = 'place-photos' and public.manages_place((storage.foldername(name))[1]));
+  drop policy if exists "place photos: staff remove" on storage.objects;
+  create policy "place photos: staff remove" on storage.objects for delete to authenticated
+    using (bucket_id = 'place-photos' and (select public.is_staff()));
+end $$;
+
 -- ── Who may call what ────────────────────────────────────────────────
 revoke all on function
   public.directory_listings_guard(), public.manages_place(text), public.place_points_cost(int),
   public.return_place_code(uuid), public.expire_place_codes(),
   public.submit_place_claim(text, text, text, text, text, text), public.review_place_claim(uuid, boolean, text),
-  public.release_place(text), public.review_new_place(text, boolean, text), public.save_place_offer(uuid, text, text, text, int, int, int),
+  public.release_place(text), public.review_new_place(text, boolean, text), public.save_place_offer(uuid, text, text, text, int, int, int, text),
   public.set_place_offer_status(uuid, text, text), public.set_place_reward_settings(boolean, int, int, text[]),
   public.redeem_place_offer(uuid), public.cancel_place_code(uuid), public.confirm_place_code(uuid, text),
   public.counter_place_name(uuid), public.place_counter_key(text, boolean), public.place_reward_stats()
@@ -566,7 +594,7 @@ revoke all on function
 grant execute on function
   public.manages_place(text),
   public.submit_place_claim(text, text, text, text, text, text), public.review_place_claim(uuid, boolean, text),
-  public.release_place(text), public.review_new_place(text, boolean, text), public.save_place_offer(uuid, text, text, text, int, int, int),
+  public.release_place(text), public.review_new_place(text, boolean, text), public.save_place_offer(uuid, text, text, text, int, int, int, text),
   public.set_place_offer_status(uuid, text, text), public.set_place_reward_settings(boolean, int, int, text[]),
   public.redeem_place_offer(uuid), public.cancel_place_code(uuid),
   public.place_counter_key(text, boolean), public.place_reward_stats()

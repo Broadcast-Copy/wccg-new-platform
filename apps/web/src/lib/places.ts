@@ -4,6 +4,8 @@ export interface PlaceOffer {
   id: string;
   place_id: string;
   title: string;
+  /** Path in the place-photos bucket; see photoUrl. */
+  photo: string;
   terms: string | null;
   value_cents: number;
   points_cost: number;
@@ -15,7 +17,7 @@ export interface PlaceOffer {
 }
 
 export const OFFER_COLUMNS =
-  "id, place_id, title, terms, value_cents, points_cost, monthly_limit, days_between, status, reason, approved_at";
+  "id, place_id, title, photo, terms, value_cents, points_cost, monthly_limit, days_between, status, reason, approved_at";
 
 export interface PlaceStats {
   place_id: string;
@@ -39,19 +41,21 @@ export interface RewardSettings {
   categories: string[] | null;
 }
 
-export const PLACE_CATEGORIES = [
-  "Restaurants",
-  "Beauty & Barber",
-  "Entertainment",
-  "Auto Services",
-  "Health & Wellness",
-  "Home Services",
-  "Churches",
-  "Education",
-  "Legal Services",
-  "Real Estate",
-  "Government & Services",
-];
+/** Each category, and the short word for it in the directory's filters. */
+export const CATEGORY_WORDS: Record<string, string> = {
+  Restaurants: "Food",
+  "Beauty & Barber": "Hair",
+  "Auto Services": "Cars",
+  Entertainment: "Going out",
+  "Health & Wellness": "Health",
+  "Home Services": "Home",
+  Churches: "Churches",
+  Education: "Schools",
+  "Legal Services": "Legal",
+  "Real Estate": "Real estate",
+  "Government & Services": "Public services",
+};
+export const PLACE_CATEGORIES = Object.keys(CATEGORY_WORDS);
 
 export const points = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "point" : "points"}`;
 

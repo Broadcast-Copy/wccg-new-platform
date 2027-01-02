@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
+import { photoUrl } from "@/lib/place-photo";
 import { dollars, OFFER_COLUMNS, PLACE_CATEGORIES, points, type PlaceOffer, type PlaceStats, type RewardSettings } from "@/lib/places";
 
 interface Claim {
@@ -152,6 +153,8 @@ export default function BusinessPagesAdmin() {
                 if (reason !== null) void call("set_place_offer_status", { p_offer: o.id, p_status: "rejected", p_reason: reason }, "Reward declined.");
               }}
             >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photoUrl(o.photo)} alt={`Photo sent for ${o.title}`} className="mb-2 h-48 w-40 rounded-xl object-cover" />
               <p className="font-semibold">{o.title} at {o.place?.name}</p>
               <p>Worth {dollars(o.value_cents)}, costs {points(o.points_cost)}. Up to {o.monthly_limit} a month, once every {o.days_between} days per person.</p>
               {o.terms && <p className="text-sm">{o.terms}</p>}

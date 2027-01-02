@@ -4,17 +4,19 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
+import { Camera, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { display } from "@/components/places/display-font";
-import { RewardTicket } from "@/components/places/reward-ticket";
+import { HEAD, RED, SHADE, Shot, Stamp, WORDS } from "@/components/places/flash";
+import { text } from "@/components/places/fonts";
 import { useAuth } from "@/hooks/use-auth";
 import { createClient } from "@/lib/supabase/client";
-import { dollars, OFFER_COLUMNS, type PlaceOffer, type PlaceStats, type RewardSettings } from "@/lib/places";
+import { DAYS, openText, type Hours } from "@/lib/hours";
+import { photoUrl, uploadPlacePhoto } from "@/lib/place-photo";
+import { dollars, points, realPhoto, OFFER_COLUMNS, type PlaceOffer, type PlaceStats, type RewardSettings } from "@/lib/places";
 
 interface OwnedPlace {
   id: string;
@@ -31,7 +33,7 @@ interface OwnedPlace {
   website: string | null;
   menu_url: string | null;
   image_url: string | null;
-  hours: string | null;
+  hours: Hours | null;
 }
 interface Claim {
   id: string;
@@ -103,7 +105,7 @@ export default function MyBusinessPage() {
 
   const place = data.places.find((p) => p.id === chosen) ?? data.places[0];
   return (
-    <div className="max-w-5xl space-y-10">
+    <div className={`${text.className} max-w-5xl space-y-12`}>
       {failed && (
         <p role="alert" className="rounded-lg border border-destructive px-4 py-3">
           Some of this didn&apos;t load. <button type="button" className="font-semibold underline" onClick={reload}>Try again</button>
@@ -124,7 +126,7 @@ export default function MyBusinessPage() {
 
       {!place ? (
         <div className="space-y-4">
-          <h1 className={`${display.className} text-5xl font-extrabold leading-none`}>You don&apos;t manage a page yet</h1>
+          <h1 className={`${HEAD} text-5xl`}>You don&apos;t manage a page yet</h1>
           <Button asChild className="h-11"><Link href="/places/claim">Find and claim your page</Link></Button>
         </div>
       ) : (
@@ -135,7 +137,7 @@ export default function MyBusinessPage() {
                 {data.places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             )}
-            <h1 className={`${display.className} text-balance text-5xl font-extrabold leading-[0.95]`}>{place.name}</h1>
+            <h1 className={`${HEAD} text-5xl lg:text-6xl`}>{place.name}</h1>
             {place.status === "ACTIVE" ? (
               <Link href={`/places/${place.slug}`} className="font-semibold underline underline-offset-4">See my page</Link>
             ) : (
@@ -159,7 +161,7 @@ export default function MyBusinessPage() {
 }
 
 function Heading({ children }: { children: React.ReactNode }) {
-  return <h2 className={`${display.className} text-3xl font-extrabold leading-none`}>{children}</h2>;
+  return <h2 className={`${HEAD} text-3xl`}>{children}</h2>;
 }
 
 function Results({ stats }: { stats?: PlaceStats }) {
@@ -212,6 +214,7 @@ function Rewards({ place, offers, settings, onChange }: { place: OwnedPlace; off
       p_value_cents: Math.round(Number(form.get("value")) * 100),
       p_monthly_limit: Math.round(Number(form.get("limit"))),
       p_days_between: Math.round(Number(form.get("days"))),
+      p_photo: String(form.get("photo") ?? ""),
     });
     setBusy(false);
     if (rpcError) {
@@ -231,10 +234,17 @@ function Rewards({ place, offers, settings, onChange }: { place: OwnedPlace; off
         <p className="text-muted-foreground">Points rewards aren&apos;t open to {place.category.toLowerCase()} yet. Your page still works, and you&apos;ll be able to add a reward here when they open.</p>
       ) : (
         <>
-          <ul className="grid gap-6 md:grid-cols-2">
+          <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {offers.map((o) => (
               <li key={o.id} className="space-y-2.5">
-                <RewardTicket title={o.title} cost={o.points_cost} detail={o.terms} muted={o.status !== "active"} />
+                <div className={`relative flex h-96 flex-col justify-end overflow-hidden rounded-2xl text-white ${o.status === "active" ? "" : "grayscale"}`}>
+                  <Shot src={photoUrl(o.photo)} shade={SHADE} />
+                  <div className={WORDS}>
+                    <h3 className={`${HEAD} text-[1.875rem] [overflow-wrap:anywhere]`}>{o.title}</h3>
+                    <p className="mt-2 text-white/85">{points(o.points_cost)}</p>
+                  </div>
+                </div>
+                {o.terms && <p className="text-sm">{o.terms}</p>}
                 <p className="text-sm"><span className="font-semibold">{STATUS[o.status]}.</span> {o.reason} Up to {o.monthly_limit} a month, once every {o.days_between} days per person.</p>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" disabled={busy} onClick={() => { setError(null); setEditing(o); }}>Edit</Button>
@@ -246,7 +256,8 @@ function Rewards({ place, offers, settings, onChange }: { place: OwnedPlace; off
             ))}
           </ul>
           {editing ? (
-            <form key={current?.id ?? "new"} onSubmit={save} className="max-w-2xl space-y-4 rounded-lg border border-border p-5">
+            <form key={current?.id ?? "new"} onSubmit={save} className="max-w-2xl space-y-5 rounded-2xl border border-border p-5">
+              <PhotoField id="photo" placeId={place.id} label="Photo of what they get" help="Use your phone, get close and turn the flash on. This is what listeners see first." value={current?.photo ?? null} src={photoUrl} />
               <FormField id="title" label="What the customer gets" placeholder="$5 off any plate" defaultValue={current?.title} maxLength={80} required />
               <div className="grid gap-4 sm:grid-cols-3">
                 <FormField id="value" label="Worth, in dollars" type="number" min={1} max={100} step="0.01" defaultValue={current ? current.value_cents / 100 : 5} required />
@@ -310,7 +321,7 @@ function CounterLink({ placeId }: { placeId: string }) {
   );
 }
 
-const DETAIL_FIELDS = ["name", "description", "address", "city", "zip_code", "phone", "email", "website", "menu_url", "image_url", "hours"] as const;
+const DETAIL_FIELDS = ["name", "description", "address", "city", "zip_code", "phone", "email", "website", "menu_url", "image_url"] as const;
 
 function Details({ place, onChange }: { place: OwnedPlace; onChange: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -319,8 +330,11 @@ function Details({ place, onChange }: { place: OwnedPlace; onChange: () => void 
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const values = Object.fromEntries(DETAIL_FIELDS.map((f) => [f, String(form.get(f) ?? "").trim() || null]));
+    const hours: Hours = DAYS.map((_, i) => (form.get(`open-${i}`) && form.get(`close-${i}`) ? `${form.get(`open-${i}`)}-${form.get(`close-${i}`)}` : null));
     setBusy(true);
-    const { data, error } = await createClient().from("directory_listings").update(values).eq("id", place.id).select("id");
+    const { data, error } = await createClient()
+      .from("directory_listings")
+      .update({ ...values, hours: hours.some(Boolean) ? hours : null }).eq("id", place.id).select("id");
     setBusy(false);
     if (error || !data?.length) toast.error(error?.message ?? "You no longer manage this page.");
     else {
@@ -332,7 +346,8 @@ function Details({ place, onChange }: { place: OwnedPlace; onChange: () => void 
   return (
     <section className="space-y-5">
       <Heading>Page details</Heading>
-      <form onSubmit={save} className="max-w-3xl space-y-4">
+      <form onSubmit={save} className="max-w-3xl space-y-5">
+        <PhotoField id="image_url" placeId={place.id} label="Main photo" help="Your front, your dining room or your best plate. Wide photos work best." value={realPhoto(place.image_url)} src={(v) => v} save={photoUrl} />
         <FormField id="name" label="Business name" defaultValue={place.name} required />
         <FormArea id="description" label="What you're known for" defaultValue={place.description} />
         <div className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr]">
@@ -340,17 +355,106 @@ function Details({ place, onChange }: { place: OwnedPlace; onChange: () => void 
           <FormField id="city" label="City" defaultValue={place.city ?? ""} />
           <FormField id="zip_code" label="ZIP code" defaultValue={place.zip_code ?? ""} />
         </div>
-        <FormArea id="hours" label="Hours, one line per day or range" defaultValue={place.hours} />
+        <HoursField hours={place.hours} />
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField id="phone" label="Phone" type="tel" defaultValue={place.phone ?? ""} />
           <FormField id="email" label="Public email" type="email" defaultValue={place.email ?? ""} />
           <FormField id="website" label="Website" defaultValue={place.website ?? ""} />
           <FormField id="menu_url" label="Menu link" defaultValue={place.menu_url ?? ""} />
         </div>
-        <FormField id="image_url" label="Link to a photo of your business" defaultValue={place.image_url ?? ""} />
         <Button type="submit" disabled={busy} className="h-11">{busy && <Loader2 className="h-4 w-4 animate-spin" />} Save page</Button>
       </form>
     </section>
+  );
+}
+
+/** Uploads as soon as a photo is picked, and hands the form its address. */
+function PhotoField({
+  id,
+  placeId,
+  label,
+  help,
+  value,
+  src,
+  save = (path) => path,
+}: {
+  id: string;
+  placeId: string;
+  label: string;
+  help: string;
+  value: string | null;
+  /** Where to show the saved value from. */
+  src: (value: string) => string;
+  /** What to keep for a newly uploaded path. */
+  save?: (path: string) => string;
+}) {
+  const [current, setCurrent] = useState(value);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setCurrent(save(await uploadPlacePhoto(placeId, file)));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-5">
+      {current && (
+        <div className="relative h-44 w-36 shrink-0 overflow-hidden rounded-xl"><Shot src={src(current)} /></div>
+      )}
+      <div className="min-w-0 max-w-sm flex-1 basis-60 space-y-2.5">
+        <p className="text-lg font-bold">{label}</p>
+        <p className="text-muted-foreground">{help}</p>
+        <label className={`${RED} h-12 cursor-pointer px-5 text-base has-focus-visible:outline-3 has-focus-visible:outline-foreground`}>
+          {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />} {busy ? "Adding…" : current ? "Change photo" : "Add a photo"}
+          <input type="file" accept="image/*" aria-label={label} disabled={busy} className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
+        </label>
+        {error && <p role="alert" className="font-medium text-destructive">{error}</p>}
+      </div>
+      <input type="hidden" name={id} value={current ?? ""} />
+    </div>
+  );
+}
+
+function HoursField({ hours }: { hours: Hours | null }) {
+  const [week, setWeek] = useState<Hours>(hours ?? Array(7).fill(null));
+  const set = (day: number, value: string | null) => setWeek((w) => w.map((x, i) => (i === day ? value : x)));
+  const stamp = openText(week.some(Boolean) ? week : null);
+  return (
+    <fieldset className="space-y-3">
+      <legend className="mb-1 text-lg font-bold">Hours</legend>
+      <p className="text-muted-foreground">Put the closing time even when it&apos;s after midnight. Use the same time twice if you never close.</p>
+      <ul className="max-w-xl">
+        {[1, 2, 3, 4, 5, 6, 0].map((d, n, order) => {
+          const [from, to] = week[d]?.split("-") ?? [];
+          return (
+            <li key={d} className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border py-1.5">
+              <label className="flex w-32 items-center gap-2.5">
+                <input type="checkbox" checked={!!week[d]} onChange={(e) => set(d, e.target.checked ? (week[order[n - 1]] ?? "11:00-21:00") : null)} className="h-5 w-5 accent-[#e0141e]" />
+                {DAYS[d]}
+              </label>
+              {week[d] ? (
+                <span className="flex items-center gap-2">
+                  <Input type="time" required name={`open-${d}`} aria-label={`${DAYS[d]} opens`} value={from} onChange={(e) => set(d, `${e.target.value}-${to}`)} className="h-11 w-32" />
+                  to
+                  <Input type="time" required name={`close-${d}`} aria-label={`${DAYS[d]} closes`} value={to} onChange={(e) => set(d, `${from}-${e.target.value}`)} className="h-11 w-32" />
+                </span>
+              ) : (
+                <span className="text-muted-foreground">Closed</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {stamp && <p className="inline-flex items-center rounded-xl bg-black px-4 py-3"><Stamp>{stamp}</Stamp></p>}
+    </fieldset>
   );
 }
 
