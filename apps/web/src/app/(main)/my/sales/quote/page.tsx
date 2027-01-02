@@ -1,6 +1,6 @@
 "use client";
 
-import { SITE_HOST } from "@/lib/site";
+import { SITE_HOST, STATION_ADDRESS } from "@/lib/site";
 
 /**
  * Printable quote / invoice document (SP4). Reads ?deal=<id> (a proposal/quote
@@ -76,7 +76,7 @@ export default function QuoteDocPage() {
         const { data } = await supabase
           .from("sales_invoices")
           .select(
-            "invoice_number, status, subtotal, total, issue_date, due_date, title, notes, client:crm_clients(name, company, contact_name, contact_email, contact_phone, address), items:sales_invoice_items(id, description, qty, unit_price, line_total)",
+            "invoice_number, status, subtotal, total, issue_date, due_date, title, pay_url, paid_on, agency:agencies(name, contact_name, contact_email, contact_phone), client:crm_clients(name, company, contact_name, contact_email, contact_phone, address), items:sales_invoice_items(id, description, qty, unit_price, line_total)",
           )
           .eq("id", invoiceId)
           .maybeSingle();
@@ -84,8 +84,8 @@ export default function QuoteDocPage() {
         if (!data) { setNotFound(true); return; }
         const row = data as unknown as {
           invoice_number: string; status: string; subtotal: number | null; total: number | null;
-          issue_date: string; due_date: string | null; title: string | null; notes: string | null;
-          client: ClientInfo | null; items: DocLine[];
+          issue_date: string; due_date: string | null; title: string | null; pay_url: string | null; paid_on: string | null;
+          agency: Omit<ClientInfo, "company" | "address"> | null; client: ClientInfo | null; items: DocLine[];
         };
         const items = row.items ?? [];
         setDoc({
@@ -97,9 +97,11 @@ export default function QuoteDocPage() {
           status: row.status,
           subtotal: row.subtotal ?? round2(items.reduce((s, i) => s + i.line_total, 0)),
           total: row.total ?? round2(items.reduce((s, i) => s + i.line_total, 0)),
-          client: row.client,
+          client: row.client ?? (row.agency && { ...row.agency, company: null, address: null }),
           items,
-          notes: row.notes,
+          notes: row.status === "paid" ? `Paid${row.paid_on ? ` ${fmtDate(row.paid_on)}` : ""}.`
+            : row.status === "void" ? "This invoice was cancelled. Nothing is owed."
+            : `Make checks payable to WCCG 104.5 FM and mail them to ${STATION_ADDRESS}.${row.pay_url ? `\nPay online: ${row.pay_url}` : ""}`,
         });
         return;
       }
@@ -108,19 +110,19 @@ export default function QuoteDocPage() {
         const { data } = await supabase
           .from("sales_deals")
           .select(
-            "title, status, subtotal, notes, created_at, client:crm_clients(name, company, contact_name, contact_email, contact_phone, address), items:sales_deal_items(id, description, qty, unit_price, line_total)",
+            "title, status, subtotal, terms, created_at, client:crm_clients(name, company, contact_name, contact_email, contact_phone, address), items:sales_deal_items(id, description, qty, unit_price, line_total)",
           )
           .eq("id", dealId)
           .maybeSingle();
         if (!active) return;
         if (!data) { setNotFound(true); return; }
         const row = data as unknown as {
-          title: string; status: string; subtotal: number | null; notes: string | null; created_at: string;
+          title: string; status: string; subtotal: number | null; terms: string | null; created_at: string;
           client: ClientInfo | null; items: DocLine[];
         };
         const items = row.items ?? [];
         setDoc({
-          kind: "quote",
+          kind: "quote", // the client reads this, so never the deal's internal notes
           number: row.title,
           title: row.title,
           date: row.created_at,
@@ -130,7 +132,7 @@ export default function QuoteDocPage() {
           total: row.subtotal ?? round2(items.reduce((s, i) => s + i.line_total, 0)),
           client: row.client,
           items,
-          notes: row.notes,
+          notes: row.terms,
         });
         return;
       }
@@ -194,7 +196,7 @@ export default function QuoteDocPage() {
         <div className="flex items-start justify-between gap-4 border-b border-zinc-200 pb-6">
           <div>
             <h1 className="text-2xl font-black tracking-tight text-zinc-900">WCCG 104.5 FM</h1>
-            <p className="text-sm text-zinc-500">Fayetteville, NC · {SITE_HOST}</p>
+            <p className="text-sm text-zinc-500">{STATION_ADDRESS} · {SITE_HOST}</p>
           </div>
           <div className="text-right">
             <p className="text-xl font-bold tracking-widest text-[#7401df]">{heading}</p>
@@ -288,7 +290,7 @@ export default function QuoteDocPage() {
         {/* Notes / footer */}
         {doc.notes && (
           <div className="mt-8 border-t border-zinc-200 pt-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Notes</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">{isInvoice ? "Payment" : "Terms"}</p>
             <p className="mt-1 text-sm text-zinc-600 whitespace-pre-wrap">{doc.notes}</p>
           </div>
         )}

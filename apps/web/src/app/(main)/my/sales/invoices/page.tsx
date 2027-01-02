@@ -22,6 +22,11 @@ import {
   X,
   Loader2,
 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 
 // ---------------------------------------------------------------------------
@@ -29,14 +34,6 @@ import { createClient } from "@/lib/supabase/client";
 // ---------------------------------------------------------------------------
 
 type InvStatus = "unpaid" | "paid" | "void";
-
-interface InvItem {
-  id: string;
-  description: string | null;
-  qty: number;
-  unit_price: number;
-  line_total: number;
-}
 
 interface Invoice {
   id: string;
@@ -48,8 +45,12 @@ interface Invoice {
   due_date: string | null;
   deal_id: string | null;
   client: { id: string; name: string } | null;
-  deal: { id: string; title: string } | null;
-  items: InvItem[];
+  agency: { name: string } | null;
+  title: string | null;
+  pay_url: string | null;
+  paid_on: string | null;
+  paid_method: string | null;
+  paid_ref: string | null;
 }
 
 interface WonDealItem {
@@ -72,14 +73,10 @@ interface WonDeal {
 // Helpers
 // ---------------------------------------------------------------------------
 
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
-
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
   }).format(amount);
 }
 
@@ -89,12 +86,6 @@ function formatDate(iso: string) {
     day: "numeric",
     year: "numeric",
   });
-}
-
-function addDays(iso: string, days: number): string {
-  const d = new Date(iso + "T00:00:00");
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
 }
 
 const STATUS_STYLES: Record<InvStatus, string> = {
@@ -112,7 +103,7 @@ type Filter = "all" | InvStatus;
 export default function InvoicesPage() {
   const [invoices, setInvoices] = useState<Invoice[] | null>(null);
   const [wonDeals, setWonDeals] = useState<WonDeal[]>([]);
-  const [userId, setUserId] = useState<string | null>(null);
+  const [managing, setManaging] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -124,7 +115,7 @@ export default function InvoicesPage() {
       supabase
         .from("sales_invoices")
         .select(
-          "id, invoice_number, status, subtotal, total, issue_date, due_date, deal_id, client:crm_clients(id, name), deal:sales_deals(id, title), items:sales_invoice_items(id, description, qty, unit_price, line_total)",
+          "id, invoice_number, status, subtotal, total, issue_date, due_date, deal_id, title, pay_url, paid_on, paid_method, paid_ref, client:crm_clients(id, name), agency:agencies(name)",
         )
         .order("issue_date", { ascending: false })
         .order("created_at", { ascending: false }),
@@ -143,11 +134,8 @@ export default function InvoicesPage() {
   useEffect(() => {
     let active = true;
     void (async () => {
-      const supabase = createClient();
-      const { data: auth } = await supabase.auth.getUser();
       const data = await fetchAll();
       if (!active) return;
-      setUserId(auth.user?.id ?? null);
       setInvoices(data.invoices);
       setWonDeals(data.wonDeals);
     })();
@@ -162,72 +150,26 @@ export default function InvoicesPage() {
     setWonDeals(data.wonDeals);
   }
 
-  async function generateFromDeal(deal: WonDeal) {
-    setBusy(deal.id);
+  async function call(key: string, fn: string, args: Record<string, unknown>) {
+    setBusy(key);
     setErr(null);
-    const supabase = createClient();
-    const subtotal = round2((deal.items ?? []).reduce((s, it) => s + (it.qty || 0) * (it.unit_price || 0), 0)) || (deal.subtotal ?? 0);
-    const issue = new Date().toISOString().slice(0, 10);
-    const { data: inv, error } = await supabase
-      .from("sales_invoices")
-      .insert({
-        deal_id: deal.id,
-        client_id: deal.client_id,
-        associate_id: userId,
-        title: deal.title,
-        issue_date: issue,
-        due_date: addDays(issue, 30),
-        status: "unpaid",
-        subtotal,
-        total: subtotal,
-      })
-      .select("id")
-      .single();
-    if (error || !inv) {
-      setErr(error?.message ?? "Could not create the invoice.");
-      setBusy(null);
-      return;
-    }
-    if (deal.items?.length) {
-      const rows = deal.items.map((it) => ({
-        invoice_id: inv.id,
-        description: it.description,
-        qty: it.qty,
-        unit_price: it.unit_price,
-        line_total: round2((it.qty || 0) * (it.unit_price || 0)),
-      }));
-      const { error: ie } = await supabase.from("sales_invoice_items").insert(rows);
-      if (ie) {
-        setErr(ie.message);
-        setBusy(null);
-        return;
-      }
-    }
-    await supabase.from("sales_deals").update({ status: "invoiced" }).eq("id", deal.id);
+    const { error } = await createClient().rpc(fn, args);
     setBusy(null);
-    setPicking(false);
-    await reload();
-  }
-
-  async function markPaid(inv: Invoice) {
-    setBusy(inv.id);
-    setErr(null);
-    const supabase = createClient();
-    const { error } = await supabase.from("sales_invoices").update({ status: "paid" }).eq("id", inv.id);
     if (error) {
       setErr(error.message);
-      setBusy(null);
-      return;
+      return false;
     }
-    if (inv.deal_id) {
-      await supabase.from("sales_deals").update({ status: "paid" }).eq("id", inv.deal_id);
-    }
-    setBusy(null);
     await reload();
+    return true;
+  }
+
+  async function generateFromDeal(deal: WonDeal) {
+    if (await call(deal.id, "sales_make_invoice", { p_deal: deal.id })) setPicking(false);
   }
 
   const loading = invoices === null;
   const list = invoices ?? [];
+  const managed = list.find((i) => i.id === managing);
 
   const totalRevenue = list.filter((i) => i.status === "paid").reduce((s, i) => s + (i.total ?? 0), 0);
   const outstanding = list.filter((i) => i.status === "unpaid").reduce((s, i) => s + (i.total ?? 0), 0);
@@ -342,10 +284,10 @@ export default function InvoicesPage() {
                     <Link href={`/my/sales/quote?invoice=${inv.id}`} className="font-medium text-foreground hover:text-[#74ddc7]">
                       {inv.invoice_number}
                     </Link>
-                    <div className="text-[11px] text-muted-foreground sm:hidden">{inv.client?.name ?? "—"}</div>
+                    <div className="text-[11px] text-muted-foreground sm:hidden">{inv.agency?.name ?? inv.client?.name ?? "—"}</div>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell">{inv.client?.name ?? "—"}</td>
-                  <td className="px-4 py-3 text-muted-foreground hidden md:table-cell truncate max-w-[200px]">{inv.deal?.title ?? inv.invoice_number}</td>
+                  <td className="px-4 py-3 text-muted-foreground hidden sm:table-cell">{inv.agency?.name ?? inv.client?.name ?? "—"}</td>
+                  <td className="px-4 py-3 text-muted-foreground hidden md:table-cell truncate max-w-[200px]">{inv.title ?? inv.invoice_number}</td>
                   <td className="px-4 py-3">
                     <span className={`inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ${STATUS_STYLES[inv.status]}`}>
                       {inv.status}
@@ -363,16 +305,13 @@ export default function InvoicesPage() {
                         <Printer className="h-3 w-3" />
                         View
                       </Link>
-                      {inv.status === "unpaid" && (
+                      {inv.status !== "void" && (
                         <button
                           type="button"
-                          onClick={() => markPaid(inv)}
-                          disabled={busy === inv.id}
-                          className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[10px] font-semibold text-emerald-400 hover:bg-emerald-500/10 transition-colors disabled:opacity-50"
-                          title="Mark as paid"
+                          onClick={() => { setErr(null); setManaging(inv.id); }}
+                          className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[10px] font-semibold text-emerald-400 hover:bg-emerald-500/10 transition-colors"
                         >
-                          {busy === inv.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <CreditCard className="h-3 w-3" />}
-                          Paid
+                          <CreditCard className="h-3 w-3" /> Payment
                         </button>
                       )}
                     </div>
@@ -383,6 +322,25 @@ export default function InvoicesPage() {
           </tbody>
         </table>
       </div>
+
+      {managed && (
+        <PaymentDialog
+          key={managed.id + managed.status}
+          invoice={managed}
+          busy={busy === managed.id}
+          error={err}
+          onClose={() => setManaging(null)}
+          onStatus={async (status, method, ref) => {
+            if (await call(managed.id, "sales_set_invoice_status", { p_invoice: managed.id, p_status: status, p_method: method ?? null, p_ref: ref ?? null })) setManaging(null);
+          }}
+          onLink={async (url) => {
+            const { error } = await createClient().from("sales_invoices").update({ pay_url: url || null }).eq("id", managed.id).select("id").single();
+            if (error) { setErr(error.message.includes("pay_url") ? "The link has to start with https://" : error.message); return; }
+            toast.success(url ? "The client now sees a Pay online button." : "Link removed.");
+            await reload();
+          }}
+        />
+      )}
 
       {/* Generate-from-deal picker */}
       {picking && (
@@ -423,5 +381,56 @@ export default function InvoicesPage() {
         </div>
       )}
     </div>
+  );
+}
+
+const METHODS = { check: "Check", card: "Card or payment link", ach: "Bank transfer", cash: "Cash", other: "Other" };
+
+function PaymentDialog({ invoice: i, busy, error, onClose, onStatus, onLink }: {
+  invoice: Invoice; busy: boolean; error: string | null; onClose: () => void;
+  onStatus: (status: InvStatus, method?: string, ref?: string) => Promise<void>; onLink: (url: string) => Promise<void>;
+}) {
+  const [method, setMethod] = useState("check");
+  const [ref, setRef] = useState("");
+  const [url, setUrl] = useState(i.pay_url ?? "");
+  const [voiding, setVoiding] = useState(false);
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{i.invoice_number}, {formatCurrency(i.total ?? 0)}</DialogTitle>
+          <DialogDescription>{i.agency?.name ?? i.client?.name}</DialogDescription>
+        </DialogHeader>
+        {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+        {i.status === "paid" ? (
+          <div className="space-y-4 text-sm">
+            <p className="text-foreground">Paid{i.paid_on && ` ${formatDate(i.paid_on)}`}{i.paid_method && `, ${METHODS[i.paid_method as keyof typeof METHODS]}`}{i.paid_ref && `, ${i.paid_ref}`}.</p>
+            <Button variant="outline" disabled={busy} onClick={() => void onStatus("unpaid")}>Entered by mistake, mark unpaid</Button>
+          </div>
+        ) : (
+          <div className="space-y-6 text-sm">
+            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void onStatus("paid", method, ref); }}>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5"><Label htmlFor="pay-method">Paid by</Label>
+                  <select id="pay-method" value={method} onChange={(e) => setMethod(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-foreground">
+                    {Object.entries(METHODS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+                  </select></div>
+                <div className="space-y-1.5"><Label htmlFor="pay-ref">Check number or reference</Label><Input id="pay-ref" maxLength={120} value={ref} onChange={(e) => setRef(e.target.value)} /></div>
+              </div>
+              <Button type="submit" disabled={busy}>Mark paid</Button>
+            </form>
+            <form className="space-y-3 border-t border-border pt-5" onSubmit={(e) => { e.preventDefault(); void onLink(url.trim()); }}>
+              <div className="space-y-1.5"><Label htmlFor="pay-url">Online payment link</Label><Input id="pay-url" type="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} /></div>
+              <p className="text-muted-foreground">Make a link for {formatCurrency(i.total ?? 0)} with your payment company and paste it here.</p>
+              <Button type="submit" variant="outline" disabled={url.trim() === (i.pay_url ?? "")}>Save link</Button>
+            </form>
+            <div className="border-t border-border pt-5">
+              {voiding ? <div className="flex items-center gap-3"><Button variant="destructive" disabled={busy} onClick={() => void onStatus("void")}>Cancel this invoice</Button><Button variant="ghost" onClick={() => setVoiding(false)}>Keep it</Button></div>
+                : <Button variant="ghost" onClick={() => setVoiding(true)}>Cancel invoice</Button>}
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

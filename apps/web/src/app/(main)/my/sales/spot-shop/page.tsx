@@ -131,9 +131,9 @@ export default function SpotShopPage() {
       <div className="bg-[#74ddc7]/5 border border-[#74ddc7]/20 rounded-xl p-4 flex items-start gap-3">
         <Zap className="h-5 w-5 text-[#74ddc7] mt-0.5 shrink-0" />
         <div className="text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">Quick buy workflow:</span>{" "}
-          Select dayparts below, set your rate and quantity, then add to cart.
-          Proceed to checkout to assign a client and flight dates.
+          <span className="font-medium text-foreground">This page is a calculator.</span>{" "}
+          Campaigns and invoices made here stay in this browser, and clients never see them.
+          To sell airtime, price it in <Link href="/my/sales/deals" className="text-foreground underline">Deals</Link> and send the plan to the client&apos;s portal.
         </div>
       </div>
 

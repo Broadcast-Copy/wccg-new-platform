@@ -158,6 +158,7 @@ const po = (await db.query("select * from production_orders where metadata->>'de
 ok("and starts the commercial", po.length === 1 && po[0].type === "commercial" && po[0].client_id === CA);
 await sendNo("an approved plan cannot be sent again");
 await refused("nor moved to another client", S, "update sales_deals set client_id=$2 where id=$1", [deal, CB]);
+await refused("nor put back to quoted by a screen left open", S, "update sales_deals set status='quoted' where id=$1", [deal]);
 ok("the team is told", (await bell(S)).includes("Client A approved a plan"));
 await as(S, "insert into sales_deal_items(deal_id,description,qty,unit_price) values ($1,'Surprise',1,5000)", [deal]);
 

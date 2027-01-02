@@ -11,6 +11,7 @@
 
 import {
   LayoutDashboard,
+  Handshake,
   Users,
   Heart,
   Star,
@@ -191,6 +192,8 @@ export const adminOperationsNav: RoleNavItem[] = [
 
 export const adminSalesNav: RoleNavItem[] = [
   { href: "/my/sales", label: "Sales Dashboard", icon: BarChart3 },
+  { href: "/my/sales/deals", label: "Deals", icon: Handshake },
+  { href: "/my/sales/invoices", label: "Invoices", icon: Receipt },
   { href: "/my/sales/portal", label: "Advertiser Portal", icon: Megaphone },
   { href: "/my/sales/agencies", label: "Agencies", icon: Briefcase },
   { href: "/my/admin/segments", label: "Audience Segments", icon: Users },

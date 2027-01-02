@@ -41,6 +41,8 @@ create policy portal_requests_client_insert on public.portal_requests for insert
 create or replace function public.sales_deal_client_guard()
 returns trigger language plpgsql set search_path to 'public' as $$
 begin
+  if old.accepted_at is not null and new.status in ('lead','quoted') then
+    raise exception 'The client already approved this plan. Refresh the page.' using errcode = 'P0001'; end if;
   if new.client_id is distinct from old.client_id then
     if old.accepted_at is not null then
       raise exception 'The client already approved this plan, so it cannot move to another client.' using errcode = 'P0001'; end if;
@@ -49,7 +51,7 @@ begin
   return new;
 end $$;
 drop trigger if exists trg_sales_deal_client_guard on public.sales_deals;
-create trigger trg_sales_deal_client_guard before update of client_id on public.sales_deals
+create trigger trg_sales_deal_client_guard before update of client_id, status on public.sales_deals
   for each row execute function public.sales_deal_client_guard();
 
 -- The plan as the client will see it. Amounts are worked out here, not in a browser.

@@ -145,7 +145,7 @@ function getOverviewConfig(flags: {
       actions: [
         { href: "/my/sales/campaign-builder", label: "New Campaign", desc: "Create an ad campaign", icon: Megaphone, color: "#7401df" },
         { href: "/my/sales/invoices", label: "View Invoices", desc: "Billing & payments", icon: DollarSign, color: "#74ddc7" },
-        { href: "/my/sales/spot-shop", label: "Spot Shop", desc: "Purchase ad spots", icon: ShoppingBag, color: "#7401df" },
+        { href: "/my/sales/deals", label: "Deals", desc: "Price and send client plans", icon: ShoppingBag, color: "#7401df" },
         { href: "/my/admin/campaigns", label: "My Campaigns", desc: "Manage active campaigns", icon: FileText, color: "#74ddc7" },
       ],
     };
