@@ -74,6 +74,7 @@ const sections = [
     links: [
       { label: "Become An Advertiser", href: "/advertise" },
       { label: "Advertiser Portal", href: "/advertise/portal" },
+      { label: "Agency Portal", href: "/advertise/agency" },
       { label: "Advertiser Guidelines", href: "/advertise/guidelines" },
       { label: "WCCG Media Kit", href: "/advertise/media-kit" },
     ],
