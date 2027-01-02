@@ -17,6 +17,7 @@ import {
 import Link from "next/link";
 import { useSupabase } from "@/components/providers/supabase-provider";
 import { toast } from "sonner";
+import { authErrorMessage } from "@/lib/auth-errors";
 import { ArrowLeft, Mail, CheckCircle2 } from "lucide-react";
 import { AppImage as Image } from "@/components/ui/app-image";
 
@@ -48,7 +49,7 @@ export function ForgotPasswordForm() {
       });
 
       if (error) {
-        toast.error(error.message);
+        toast.error(authErrorMessage(error), { duration: 15000 });
         return;
       }
 

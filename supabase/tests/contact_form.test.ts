@@ -20,6 +20,10 @@ const samples = {
     "artist-name": "Lil Test", "legal-name": "Test Person", "contact-email": "lil@example.com", phone: "910-555-0100",
     city: "Fayetteville", state: "NC", "song-title": "Track One", genre: "hiphop", "music-link": "https://example.com/a.mp3",
   },
+  "upload-music": {
+    "artist-name": "Lil Test", "contact-email": "lil@example.com", "song-title": "Track One", genre: "hiphop",
+    "music-link": "https://example.com/a.mp3", "song-desc": "Clean version",
+  },
   advertiser,
   creator: { "cr-name": "Cee", "cr-email": "cee@example.com", "service-type": "podcast", "project-desc": "A show" },
 };
@@ -39,6 +43,7 @@ function setup(status: { db?: number; mail?: number; clients?: Client[] } = {}) 
     handler(new Request("https://fn.test", { method: "POST", body: JSON.stringify(body) }));
   return {
     post, handler,
+    songs: () => sent.filter((s) => s.url.includes("/music_submissions")),
     leads: () => sent.filter((s) => s.url.includes("/crm_clients")),
     deals: () => sent.filter((s) => s.url.includes("/sales_deals")),
     emails: () => sent.filter((s) => s.url === "https://api.resend.com/emails"),
@@ -125,6 +130,30 @@ test("an advertiser is only told it failed when both the lead and the email fail
   assert.equal((await setup({ db: 500, mail: 500 }).post({ form: "advertiser", fields: advertiser })).status, 502);
 });
 
+test("both music forms add the song to the list, and only they do", async () => {
+  for (const [form, fields] of Object.entries(samples)) {
+    const s = setup();
+    await s.post({ form, fields });
+    const isMusic = form === "music" || form === "upload-music";
+    assert.equal(s.songs().length, isMusic ? 1 : 0, form);
+    if (!isMusic) continue;
+    const song = s.songs()[0].body;
+    assert.equal(song.source, form === "music" ? "contact" : "upload-music");
+    assert.equal(song.artist_name, "Lil Test");
+    assert.equal(song.email, "lil@example.com");
+    assert.equal(song.song_title, "Track One");
+    assert.equal(song.music_link, "https://example.com/a.mp3");
+  }
+});
+
+test("a song counts as received when either the list or the email worked", async () => {
+  const post = (status: { db?: number; mail?: number }) =>
+    setup(status).post({ form: "upload-music", fields: samples["upload-music"] });
+  assert.equal((await post({ mail: 403 })).status, 200);
+  assert.equal((await post({ db: 404 })).status, 200);
+  assert.equal((await post({ db: 404, mail: 403 })).status, 502);
+});
+
 test("bad submissions are refused and nothing is sent", async () => {
   const bad = [
     { form: "nope", fields: {} },
@@ -156,10 +185,14 @@ test("browsers on the site may call it", async () => {
   assert.match(res.headers.get("access-control-allow-headers") ?? "", /apikey/);
 });
 
-test("the page has an input for every field the server knows", async () => {
+test("each page has an input for every field the server knows", async () => {
   const { readFile } = await import("node:fs/promises");
-  const page = await readFile(new URL("../../apps/web/src/app/(main)/contact/page.tsx", import.meta.url), "utf8");
+  const read = (route: string) =>
+    readFile(new URL(`../../apps/web/src/app/(main)/${route}/page.tsx`, import.meta.url), "utf8");
+  const contact = await read("contact");
+  const upload = await read("creators/upload-music");
   for (const [form, spec] of Object.entries(FORMS)) {
+    const page = form === "upload-music" ? upload : contact;
     for (const name of Object.keys(spec.fields)) assert.ok(page.includes(`name="${name}"`), `${form}: ${name}`);
   }
 });

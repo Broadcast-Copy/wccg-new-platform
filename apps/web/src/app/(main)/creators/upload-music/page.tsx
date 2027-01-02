@@ -2,7 +2,7 @@
 
 import { Music, Upload, CheckCircle2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { LoginRequired } from "@/components/auth/login-required";
+import { createClient } from "@/lib/supabase/client";
 import { useState } from "react";
 
 const guidelines = [
@@ -17,34 +17,19 @@ const guidelines = [
 ];
 
 export default function UploadMusicPage() {
-  const [formData, setFormData] = useState({
-    artistName: "",
-    email: "",
-    songTitle: "",
-    genre: "",
-    link: "",
-    message: "",
-  });
-  const [submitted, setSubmitted] = useState(false);
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-
-    if (!formData.artistName.trim() || !formData.email.trim() || !formData.songTitle.trim() || !formData.link.trim()) {
-      alert("Please fill in all required fields: Artist Name, Email, Song Title, and Link to Music.");
-      return;
-    }
-
-    const submission = { ...formData, submittedAt: new Date().toISOString(), type: 'music-submission' };
-    const existing = JSON.parse(localStorage.getItem('wccg-submissions') || '[]');
-    existing.push(submission);
-    localStorage.setItem('wccg-submissions', JSON.stringify(existing));
-
-    setSubmitted(true);
-  };
+    const fields = Object.fromEntries(new FormData(e.currentTarget));
+    setStatus("sending");
+    const { error } = await createClient().functions.invoke("contact-form", {
+      body: { form: "upload-music", fields },
+    });
+    setStatus(error ? "failed" : "sent");
+  }
 
   return (
-    <LoginRequired fullPage message="Sign in to submit your music for airplay consideration on WCCG 104.5 FM.">
     <div className="space-y-8">
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-gray-900 via-purple-950/50 to-gray-900 border border-border/30">
         <div className="relative px-6 py-10 sm:px-10 sm:py-14">
@@ -85,7 +70,7 @@ export default function UploadMusicPage() {
       {/* Submission Form */}
       <div className="rounded-xl border border-border bg-card p-6 sm:p-8">
         <h2 className="text-xl font-semibold text-foreground mb-4">Submit Your Music</h2>
-        {submitted ? (
+        {status === "sent" ? (
           <div className="text-center py-8">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#74ddc7]/10 mx-auto mb-3">
               <Music className="h-7 w-7 text-[#74ddc7]" />
@@ -99,44 +84,44 @@ export default function UploadMusicPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-sm text-foreground/60 mb-1">Artist / Band Name *</label>
+                <label htmlFor="artist-name" className="block text-sm text-foreground/60 mb-1">Artist / Band Name *</label>
                 <input
                   type="text"
                   required
-                  value={formData.artistName}
-                  onChange={(e) => setFormData({ ...formData, artistName: e.target.value })}
+                  id="artist-name"
+                  name="artist-name"
                   className="w-full rounded-lg border border-border bg-foreground/[0.04] px-4 py-2.5 text-sm text-foreground placeholder:text-foreground/20 focus:border-[#74ddc7] focus:outline-none"
                   placeholder="Your artist name"
                 />
               </div>
               <div>
-                <label className="block text-sm text-foreground/60 mb-1">Song Title *</label>
+                <label htmlFor="song-title" className="block text-sm text-foreground/60 mb-1">Song Title *</label>
                 <input
                   type="text"
                   required
-                  value={formData.songTitle}
-                  onChange={(e) => setFormData({ ...formData, songTitle: e.target.value })}
+                  id="song-title"
+                  name="song-title"
                   className="w-full rounded-lg border border-border bg-foreground/[0.04] px-4 py-2.5 text-sm text-foreground placeholder:text-foreground/20 focus:border-[#74ddc7] focus:outline-none"
                   placeholder="Track title"
                 />
               </div>
               <div>
-                <label className="block text-sm text-foreground/60 mb-1">Email *</label>
+                <label htmlFor="contact-email" className="block text-sm text-foreground/60 mb-1">Email *</label>
                 <input
                   type="email"
                   required
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  id="contact-email"
+                  name="contact-email"
                   className="w-full rounded-lg border border-border bg-foreground/[0.04] px-4 py-2.5 text-sm text-foreground placeholder:text-foreground/20 focus:border-[#74ddc7] focus:outline-none"
                   placeholder="you@email.com"
                 />
               </div>
               <div>
-                <label className="block text-sm text-foreground/60 mb-1">Genre *</label>
+                <label htmlFor="genre" className="block text-sm text-foreground/60 mb-1">Genre *</label>
                 <select
                   required
-                  value={formData.genre}
-                  onChange={(e) => setFormData({ ...formData, genre: e.target.value })}
+                  id="genre"
+                  name="genre"
                   className="w-full rounded-lg border border-border bg-foreground/[0.04] px-4 py-2.5 text-sm text-foreground focus:border-[#74ddc7] focus:outline-none"
                 >
                   <option value="" className="bg-card">Select genre</option>
@@ -150,24 +135,34 @@ export default function UploadMusicPage() {
                   <option value="other" className="bg-card">Other</option>
                 </select>
               </div>
+              <div>
+                <label htmlFor="phone" className="block text-sm text-foreground/60 mb-1">Phone</label>
+                <input
+                  type="tel"
+                  id="phone"
+                  name="phone"
+                  className="w-full rounded-lg border border-border bg-foreground/[0.04] px-4 py-2.5 text-sm text-foreground placeholder:text-foreground/20 focus:border-[#74ddc7] focus:outline-none"
+                  placeholder="(555) 123-4567"
+                />
+              </div>
             </div>
             <div>
-              <label className="block text-sm text-foreground/60 mb-1">Link to Music *</label>
+              <label htmlFor="music-link" className="block text-sm text-foreground/60 mb-1">Link to Music *</label>
               <input
                 type="url"
                 required
-                value={formData.link}
-                onChange={(e) => setFormData({ ...formData, link: e.target.value })}
+                id="music-link"
+                name="music-link"
                 className="w-full rounded-lg border border-border bg-foreground/[0.04] px-4 py-2.5 text-sm text-foreground placeholder:text-foreground/20 focus:border-[#74ddc7] focus:outline-none"
                 placeholder="SoundCloud, Spotify, Google Drive, Dropbox link, etc."
               />
             </div>
             <div>
-              <label className="block text-sm text-foreground/60 mb-1">Additional Info</label>
+              <label htmlFor="song-desc" className="block text-sm text-foreground/60 mb-1">Additional Info</label>
               <textarea
                 rows={3}
-                value={formData.message}
-                onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                id="song-desc"
+                name="song-desc"
                 className="w-full rounded-lg border border-border bg-foreground/[0.04] px-4 py-2.5 text-sm text-foreground placeholder:text-foreground/20 focus:border-[#74ddc7] focus:outline-none resize-none"
                 placeholder="Tell us about the song, your background, social media links..."
               />
@@ -176,14 +171,22 @@ export default function UploadMusicPage() {
               <AlertCircle className="h-4 w-4 shrink-0 mt-0" />
               By submitting, you confirm that you own or have rights to this music and grant WCCG 104.5 FM permission to play it on air and digital platforms.
             </div>
-            <Button type="submit" className="rounded-full bg-[#7401df] text-white font-bold hover:bg-[#5c00b3] px-8">
+            {/* People never see this, so only bots fill it in. */}
+            <div className="hidden" aria-hidden="true">
+              <input type="text" name="leave-blank" tabIndex={-1} autoComplete="off" />
+            </div>
+            {status === "failed" && (
+              <p role="alert" className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-500">
+                Your music was not sent. Please check your email address and try again, or call (910) 484-4932.
+              </p>
+            )}
+            <Button type="submit" disabled={status === "sending"} className="rounded-full bg-[#7401df] text-white font-bold hover:bg-[#5c00b3] px-8">
               <Upload className="mr-2 h-4 w-4" />
-              Submit Music
+              {status === "sending" ? "Sending..." : "Submit Music"}
             </Button>
           </form>
         )}
       </div>
     </div>
-    </LoginRequired>
   );
 }
