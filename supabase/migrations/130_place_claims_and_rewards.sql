@@ -1,5 +1,5 @@
 -- =====================================================================
--- 127_place_claims_and_rewards
+-- 130_place_claims_and_rewards
 -- Any business can claim its directory page; the station approves the claim.
 -- Listeners spend points at claimed businesses, starting with the categories
 -- in place_reward_settings (Restaurants at first; NULL means every category).

@@ -43,8 +43,8 @@ for (const u of [ADMIN, OWNER, FAN, RIVAL, POOR]) for (const t of ["auth.users",
 await db.query("insert into user_roles values ($1,'super_admin')", [ADMIN]);
 await db.exec(`insert into directory_listings(id,name,slug,category) values ('rib','Test Ribs','test-ribs','Restaurants'),('cut','Test Cuts','test-cuts','Beauty & Barber');
 insert into reward_catalog values ('badge','Badge',10,-1,true),('shirt','Shirt',10,1,true);`);
-await db.exec(read("127_place_claims_and_rewards.sql"));
-await db.exec(read("127_place_claims_and_rewards.sql")); // safe to run twice
+await db.exec(read("130_place_claims_and_rewards.sql"));
+await db.exec(read("130_place_claims_and_rewards.sql")); // safe to run twice
 
 let pass = 0, fail = 0;
 const ok = (label, cond, detail = "") => { cond ? pass++ : fail++; console.log(`${cond ? "ok  " : "FAIL"} ${label}${cond ? "" : "  " + detail}`); };
