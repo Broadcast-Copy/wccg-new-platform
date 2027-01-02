@@ -1,0 +1,20 @@
+{
+  "name": "wccg-phone-agent",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node src/main.ts start",
+    "dev": "node src/main.ts dev",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@livekit/agents": "1.12.1",
+    "@livekit/agents-plugin-silero": "1.12.1",
+    "@livekit/rtc-node": "1.2.4",
+    "livekit-server-sdk": "2.21.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": { "@types/node": "^22", "typescript": "^5" }
+}

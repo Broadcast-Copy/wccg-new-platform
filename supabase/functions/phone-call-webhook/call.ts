@@ -30,7 +30,7 @@ export async function verifySignature(
 
 export interface Deps {
   /** Must be safe to repeat for the same lead id. */
-  saveLead(lead: Lead): Promise<void>;
+  saveLead(lead: Lead): Promise<unknown>;
   /** Must send at most once per key. */
   sendEmail(email: Email): Promise<void>;
 }

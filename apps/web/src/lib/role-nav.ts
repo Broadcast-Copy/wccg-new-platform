@@ -46,6 +46,7 @@ import {
   Mail,
   UserCheck,
   type LucideIcon,
+  PhoneIncoming,
 } from "lucide-react";
 
 export interface RoleNavItem {
@@ -191,6 +192,7 @@ export const adminOperationsNav: RoleNavItem[] = [
 
 export const adminSalesNav: RoleNavItem[] = [
   { href: "/my/sales", label: "Sales Dashboard", icon: BarChart3 },
+  { href: "/my/phone", label: "Phone Inbox", icon: PhoneIncoming },
   { href: "/my/sales/portal", label: "Advertiser Portal", icon: Megaphone },
   { href: "/my/sales/agencies", label: "Agencies", icon: Briefcase },
   { href: "/my/admin/segments", label: "Audience Segments", icon: Users },
