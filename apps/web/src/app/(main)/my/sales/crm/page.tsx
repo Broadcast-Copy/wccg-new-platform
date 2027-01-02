@@ -176,7 +176,9 @@ function ClientDetail({ client, onClose, onEdit, onChanged }: { client: Client; 
           </div>
         </div>
 
-        <div className="mt-4 inline-flex rounded-full border border-border bg-background p-0.5 text-xs">
+        <Link href={`/my/sales/sample-ads?client=${client.id}`} className="mt-3 inline-block text-sm font-medium text-foreground underline underline-offset-4">Make a sample ad</Link>
+
+        <div className="mt-4 flex w-fit rounded-full border border-border bg-background p-0.5 text-xs">
           {(["info", "assets", "orders"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} className={`rounded-full px-3 py-1.5 font-bold capitalize ${tab === t ? "bg-[#74ddc7] text-[#0a0a0f]" : "text-muted-foreground"}`}>{t}{t === "assets" ? ` (${assets.length})` : t === "orders" ? ` (${orders.length})` : ""}</button>
           ))}
