@@ -103,6 +103,7 @@ export const creatorNav: RoleNavItem[] = [
   // Pinned — highest-frequency destinations, no heading.
   { href: "/my", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/my/messages", label: "Messages", icon: MessageCircle },
+  { href: "/artists", label: "My Songs & Airplay", icon: Disc3 },
 
   // Create — the production tools.
   { href: "/my/studio", label: "Broadcast Studio", icon: Mic, section: "Create" },

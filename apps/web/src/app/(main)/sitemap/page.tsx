@@ -83,6 +83,7 @@ const sections = [
     links: [
       { label: "Become A Creator", href: "/creators" },
       { label: "Podcast & Launch", href: "/creators/podcast" },
+      { label: "Independent Artists", href: "/artists" },
       { label: "Upload Music", href: "/creators/upload-music" },
     ],
   },

@@ -67,7 +67,7 @@ export function LoginRequired({
           asChild
           className="rounded-full bg-[#7401df] text-white hover:bg-[#5c00b3] gap-2 px-6"
         >
-          <Link href="/login">
+          <Link href={`/login?next=${encodeURIComponent(window.location.pathname)}`}>
             <LogIn className="h-4 w-4" />
             Sign In
           </Link>

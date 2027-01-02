@@ -182,6 +182,7 @@ function getRoleItems(flags: {
         { href: "/my/admin/audience", label: "Audience Growth", icon: BarChart3 },
         { href: "/my/admin/reports", label: "Reports", icon: BarChart3 },
         { href: "/my/admin/programming", label: "Programming", icon: Radio },
+        { href: "/my/admin/music", label: "Songs from Artists", icon: Mic },
         { href: "/my/events", label: "Events Manager", icon: CalendarDays },
         { href: "/my/studio", label: "Broadcast Studio", icon: Clapperboard },
         { href: "/my/mixes", label: "Media Manager", icon: FolderOpen },

@@ -419,6 +419,7 @@ export default function MainLayout({
               <nav className="flex flex-col gap-1.5">
                 <Link href="/creators" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">Become A Creator</Link>
                 <Link href="/creators/podcast" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">Podcast &amp; Launch</Link>
+                <Link href="/artists" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">Independent Artists</Link>
                 <Link href="/creators/upload-music" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">Upload Music</Link>
               </nav>
             </div>
