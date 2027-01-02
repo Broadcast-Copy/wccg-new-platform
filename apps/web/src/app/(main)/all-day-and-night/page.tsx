@@ -95,6 +95,7 @@ export default function AllDayAndNightPage() {
           background-size: 22px 22px;
         }
         .adn-page {
+          overflow-x: clip;
           max-width: 640px;
           margin: 0 auto;
           padding: 56px 24px 64px;

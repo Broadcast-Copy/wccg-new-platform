@@ -22,10 +22,10 @@ import { useStreamPlayer } from "@/components/player/stream-player-overlay";
 // ─── Quick Link Cards ─────────────────────────────────────────────────
 
 const quickLinks = [
-  { href: "/channels", icon: Radio, label: "Live Channels", desc: "6 streams, 24/7", color: "from-[#74ddc7] to-[#0d9488]" },
+  { href: "/channels", icon: Radio, label: "Live Channels", desc: "Five streams, all day", color: "from-[#74ddc7] to-[#0d9488]" },
   { href: "/events", icon: CalendarDays, label: "Events", desc: "Concerts & community", color: "from-[#f59e0b] to-[#d97706]" },
-  { href: "/community", icon: MapPin, label: "Directory", desc: "118+ local services", color: "from-[#3b82f6] to-[#1d4ed8]" },
-  { href: "/mixes", icon: Disc3, label: "DJ Mixes", desc: "Browse & play", color: "from-[#ec4899] to-[#be185d]" },
+  { href: "/community", icon: MapPin, label: "Directory", desc: "Local services", color: "from-[#3b82f6] to-[#1d4ed8]" },
+  { href: "/mixshows", icon: Disc3, label: "DJ Mixes", desc: "Browse & play", color: "from-[#ec4899] to-[#be185d]" },
   { href: "/rewards", icon: Gift, label: "mY1045 Perks", desc: "Earn points", color: "from-[#7401df] to-[#4c1d95]" },
   { href: "/marketplace", icon: ShoppingBag, label: "Marketplace", desc: "Merch & vendors", color: "from-[#ef4444] to-[#b91c1c]" },
   { href: "/creators", icon: Mic, label: "Creator Hub", desc: "Submit your music", color: "from-[#06b6d4] to-[#0891b2]" },
@@ -99,8 +99,8 @@ export default function DiscoverPage() {
               Discover What&apos;s On
             </h1>
             <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-white/60 sm:text-lg">
-              20+ shows, 6 live channels, community events, local services, and
-              exclusive perks&mdash;all in one place.
+              Every show, five live channels, DJ mixes, local events and services
+              around Fayetteville.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Button

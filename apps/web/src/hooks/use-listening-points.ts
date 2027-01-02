@@ -815,35 +815,6 @@ export function awardReferralBonus(referralCode: string): boolean {
 }
 
 /**
- * Award 5 points for entering a keyword contest.
- * Each keywordId can only be claimed once.
- * Returns true if points were awarded, false if already claimed.
- */
-export function awardKeywordPoints(keywordId: string): boolean {
-  const id = `keyword_${keywordId}`;
-  if (isBountyClaimed(id)) {
-    return false;
-  }
-
-  const data = loadPointsData();
-  data.totalPoints += 5;
-  data.lastAwardedAt = new Date().toISOString();
-  data.history.unshift({
-    points: 5,
-    reason: "KEYWORD_ENTRY",
-    timestamp: new Date().toISOString(),
-    program: "Keyword Contest",
-  });
-  if (data.history.length > 100) {
-    data.history = data.history.slice(0, 100);
-  }
-  savePointsData(data);
-  claimBounty(id);
-  enqueueSync("KEYWORD_ENTRY", 5, id);
-  return true;
-}
-
-/**
  * Award 10 points for checking in at a street team event.
  * Each eventId can only be claimed once.
  * Returns true if points were awarded, false if already claimed.

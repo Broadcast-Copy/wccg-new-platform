@@ -174,7 +174,7 @@ export default function MixSquadPage() {
                   asChild
                   className="rounded-full border-white/25 text-white hover:bg-white/10 px-5"
                 >
-                  <Link href="/mixes">
+                  <Link href="/mixshows">
                     <Music className="mr-2 h-3.5 w-3.5" />
                     Browse Mixes
                   </Link>
@@ -268,8 +268,7 @@ export default function MixSquadPage() {
             Want to Join The Mix Squad?
           </h2>
           <p className="max-w-md text-white/70 text-sm md:text-base">
-            If you&apos;re a DJ looking to showcase your mixes to thousands of
-            listeners, we want to hear from you. Submit your mix for a chance to
+            If you&apos;re a DJ looking to get your mixes on the air, we want to hear from you. Submit your mix for a chance to
             be featured on MixxSquadd Radio.
           </p>
           <div className="flex gap-3 mt-2">

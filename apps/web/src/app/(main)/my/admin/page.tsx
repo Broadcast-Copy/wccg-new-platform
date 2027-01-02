@@ -125,7 +125,7 @@ const productionModules: AdminModule[] = [
 
 const promotionsModules: AdminModule[] = [
   { icon: CalendarDays, title: "Events Manager", description: "Create and manage station events and appearances.", href: "/events/create", color: "from-[#ec4899] to-[#be185d]" },
-  { icon: Trophy, title: "Contests Manager", description: "Run contests, giveaways, and listener promotions.", href: "/contests", color: "from-[#f59e0b] to-[#d97706]" },
+  { icon: Trophy, title: "Contests Manager", description: "Run contests, giveaways, and listener promotions.", href: "/my/admin/contests", color: "from-[#f59e0b] to-[#d97706]" },
   { icon: MessageSquare, title: "Community Hub", description: "Engage with listeners and manage community content.", href: "/community", color: "from-[#3b82f6] to-[#1d4ed8]" },
   { icon: Palette, title: "Social Content", description: "Create and schedule social media content.", href: "/studio/social-content", color: "from-[#7401df] to-[#4c1d95]" },
   { icon: Trophy, title: "Points & Rewards", description: "Manage the rewards store and what each listener action earns.", href: "/my/admin/points", color: "from-[#f59e0b] to-[#d97706]" },

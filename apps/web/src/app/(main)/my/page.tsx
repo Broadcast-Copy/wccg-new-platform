@@ -230,7 +230,7 @@ function getRoleDashboardConfig(flags: {
       ],
       quickActions: [
         { href: "/events/create", label: "Events Manager", desc: "Create & manage events", icon: CalendarDays, color: "#7401df" },
-        { href: "/contests", label: "Contests", desc: "Run listener contests", icon: Gift, color: "#f59e0b" },
+        { href: "/my/admin/contests", label: "Contests", desc: "Run listener contests", icon: Gift, color: "#f59e0b" },
         { href: "/community", label: "Community", desc: "Engage with listeners", icon: Palette, color: "#74ddc7" },
         { href: "/my/events", label: "My Events", desc: "Events & tickets", icon: CalendarDays, color: "#7401df" },
       ],

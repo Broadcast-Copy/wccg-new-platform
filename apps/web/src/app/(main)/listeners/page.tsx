@@ -241,7 +241,7 @@ export default function ListenersPage() {
                 <div>
                   <h1 className="text-3xl font-bold text-gray-900">Listener Hub</h1>
                   <p className="text-gray-900/60 mt-1">
-                    A network for listeners â€” connect, discover, and earn rewards
+                    Meet other listeners, join groups and earn rewards
                   </p>
                 </div>
               </div>

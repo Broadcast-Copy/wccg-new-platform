@@ -350,7 +350,7 @@ export function RewardsArcade() {
               </li>
               <li className="flex items-start gap-2">
                 <span className="mt-0.5 text-[#ec4899]">●</span>
-                Shares, referrals, keywords &amp; event check-ins
+                Shares, referrals and event check-ins
               </li>
             </ul>
           </div>

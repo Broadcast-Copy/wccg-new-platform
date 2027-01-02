@@ -24,6 +24,8 @@ type EventName =
   | "place_check_in"
   | "marketplace_view"
   | "newsletter_subscribed"
+  | "song_requested"
+  | "contest_entered"
   | "push_opt_in";
 
 interface PostHog {
