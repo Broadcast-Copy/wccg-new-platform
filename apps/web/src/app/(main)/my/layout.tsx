@@ -32,6 +32,7 @@ import {
   FileText,
   Truck,
   Lock,
+  PhoneIncoming,
   type LucideIcon,
 } from "lucide-react";
 import { listenerNav, creatorNav, vendorNav } from "@/lib/role-nav";
@@ -71,6 +72,7 @@ const advertisingItems: NavSection[] = [
     items: [
       { href: "/my/sales", label: "Sales Dashboard", icon: DollarSign },
       { href: "/my/sales/crm", label: "CRM — Clients", icon: Briefcase },
+      { href: "/my/phone", label: "Phone Inbox", icon: PhoneIncoming },
       { href: "/my/sales/portal", label: "Advertiser Portal", icon: Megaphone },
       { href: "/my/sales/agencies", label: "Agencies", icon: Briefcase },
       { href: "/my/sales/production-orders", label: "Production Orders", icon: FileText },
@@ -178,6 +180,7 @@ function getRoleItems(flags: {
     return {
       label: "Administration",
       items: [
+        { href: "/my/phone", label: "Phone Inbox", icon: PhoneIncoming },
         { href: "/my/admin/campaigns", label: "Campaigns", icon: Megaphone },
         { href: "/my/admin/audience", label: "Audience Growth", icon: BarChart3 },
         { href: "/my/admin/reports", label: "Reports", icon: BarChart3 },

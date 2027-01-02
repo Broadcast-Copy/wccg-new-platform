@@ -14,6 +14,7 @@ import {
   Building2, FileBox, Loader2, Plus, RefreshCw, Search, Upload, X, Receipt, Download, Pencil,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PhoneMessageCard, type PhoneMessage } from "@/components/phone/phone-message-card";
 import { createClient } from "@/lib/supabase/client";
 
 interface Client {
@@ -60,6 +61,16 @@ export default function CrmPage() {
     } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
   }, []);
   useEffect(() => { load(); }, [load]);
+
+  // "Open in CRM" from the phone inbox: /my/sales/crm?client=<id>
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || clients.length === 0) return;
+    opened.current = true;
+    const id = new URLSearchParams(window.location.search).get("client");
+    const client = clients.find((c) => c.id === id);
+    if (client) setSelected(client);
+  }, [clients]);
 
   const filtered = useMemo(() => {
     if (!q.trim()) return clients;
@@ -122,9 +133,10 @@ export default function CrmPage() {
 }
 
 function ClientDetail({ client, onClose, onEdit, onChanged }: { client: Client; onClose: () => void; onEdit: () => void; onChanged: () => void }) {
-  const [tab, setTab] = useState<"info" | "assets" | "orders">("info");
+  const [tab, setTab] = useState<"info" | "assets" | "orders" | "calls">("info");
   const [assets, setAssets] = useState<Asset[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [calls, setCalls] = useState<PhoneMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -132,11 +144,12 @@ function ClientDetail({ client, onClose, onEdit, onChanged }: { client: Client; 
   const load = useCallback(async () => {
     setLoading(true);
     const supabase = createClient();
-    const [{ data: a }, { data: o }] = await Promise.all([
+    const [{ data: a }, { data: o }, { data: p }] = await Promise.all([
       supabase.from("client_assets").select("id,name,kind,storage_path,size_bytes,created_at").eq("client_id", client.id).order("created_at", { ascending: false }),
       supabase.from("production_orders").select("id,order_number,title,type,status,priority,due_date,created_at").eq("client_id", client.id).order("created_at", { ascending: false }),
+      supabase.from("phone_messages").select("*").eq("client_id", client.id).order("created_at", { ascending: false }),
     ]);
-    setAssets((a ?? []) as Asset[]); setOrders((o ?? []) as Order[]); setLoading(false);
+    setAssets((a ?? []) as Asset[]); setOrders((o ?? []) as Order[]); setCalls((p ?? []) as PhoneMessage[]); setLoading(false);
   }, [client.id]);
   useEffect(() => { load(); }, [load]);
 
@@ -177,8 +190,8 @@ function ClientDetail({ client, onClose, onEdit, onChanged }: { client: Client; 
         </div>
 
         <div className="mt-4 inline-flex rounded-full border border-border bg-background p-0.5 text-xs">
-          {(["info", "assets", "orders"] as const).map((t) => (
-            <button key={t} onClick={() => setTab(t)} className={`rounded-full px-3 py-1.5 font-bold capitalize ${tab === t ? "bg-[#74ddc7] text-[#0a0a0f]" : "text-muted-foreground"}`}>{t}{t === "assets" ? ` (${assets.length})` : t === "orders" ? ` (${orders.length})` : ""}</button>
+          {(["info", "assets", "orders", "calls"] as const).map((t) => (
+            <button key={t} onClick={() => setTab(t)} className={`rounded-full px-3 py-1.5 font-bold capitalize ${tab === t ? "bg-[#74ddc7] text-[#0a0a0f]" : "text-muted-foreground"}`}>{t}{t === "assets" ? ` (${assets.length})` : t === "orders" ? ` (${orders.length})` : t === "calls" ? ` (${calls.length})` : ""}</button>
           ))}
         </div>
 
@@ -221,6 +234,12 @@ function ClientDetail({ client, onClose, onEdit, onChanged }: { client: Client; 
               )}
             </div>
           )}
+
+          {tab === "calls" && (calls.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border bg-background p-6 text-center text-sm text-muted-foreground">No calls from this client yet.</p>
+          ) : (
+            <div className="space-y-3">{calls.map((m) => <PhoneMessageCard key={m.id} message={m} departments={[]} people={[]} />)}</div>
+          ))}
 
           {tab === "orders" && (
             <div className="space-y-3">

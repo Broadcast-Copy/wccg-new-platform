@@ -105,8 +105,9 @@ export function createInbox(config: InboxConfig, fetchFn: Fetch) {
     rest(`${table}?on_conflict=id`, { method: "POST", body: JSON.stringify(row) });
 
   return {
-    /** Adds a client with status 'lead' unless the business is already there, then a deal for it. */
-    async saveLead(lead: Lead): Promise<void> {
+    /** Adds a client with status 'lead' unless the business is already there, then a deal for it.
+     *  Gives back the client's id. */
+    async saveLead(lead: Lead): Promise<string> {
       const res = await rest("crm_clients?select=id,name,company,contact_phone,contact_email");
       const rows = (await res.json()) as ClientRow[];
       const existing = rows.find((row) => sameClient(row, lead));
@@ -118,6 +119,7 @@ export function createInbox(config: InboxConfig, fetchFn: Fetch) {
         status: "lead",
         notes: lead.notes,
       });
+      return existing?.id ?? lead.id;
     },
 
     async sendEmail(email: Email): Promise<void> {
