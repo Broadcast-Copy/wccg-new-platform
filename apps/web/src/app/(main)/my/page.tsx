@@ -188,7 +188,7 @@ function getRoleDashboardConfig(flags: {
       quickActions: [
         { href: "/my/sales", label: "Sales Overview", desc: "Revenue & performance", icon: DollarSign, color: "#74ddc7" },
         { href: "/my/sales/campaign-builder", label: "Campaign Builder", desc: "Create ad campaigns", icon: Megaphone, color: "#7401df" },
-        { href: "/my/sales/spot-shop", label: "Spot Shop", desc: "Purchase ad spots", icon: ShoppingBag, color: "#74ddc7" },
+        { href: "/my/sales/deals", label: "Deals", desc: "Price and send client plans", icon: ShoppingBag, color: "#74ddc7" },
         { href: "/my/sales/invoices", label: "Invoices", desc: "Billing & payments", icon: Receipt, color: "#7401df" },
         { href: "/my/admin/campaigns", label: "My Campaigns", desc: "Manage active campaigns", icon: Briefcase, color: "#74ddc7" },
       ],

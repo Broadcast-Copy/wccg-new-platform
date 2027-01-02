@@ -12,3 +12,6 @@ export const SITE_URL = (
 
 /** Bare host (no protocol), e.g. for display like "wccg1045fm.com/u/handle". */
 export const SITE_HOST = SITE_URL.replace(/^https?:\/\//, "");
+
+/** Where the station gets mail, including checks. Same as the site footer. */
+export const STATION_ADDRESS = "115 Gillespie Street, Fayetteville, NC 28301";

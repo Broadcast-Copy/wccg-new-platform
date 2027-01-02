@@ -6,9 +6,9 @@ import { ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSupabase } from "@/components/providers/supabase-provider";
 import { InviteForm, usePortal } from "@/components/advertiser/portal-gate";
-import { clockTime, dayAgo, fetchAirings, money, shortDate, type Airing } from "@/lib/advertiser-portal";
+import { clockTime, dayAgo, fetchAirings, money, shortDate, type Airing, type Plan } from "@/lib/advertiser-portal";
 
-interface Summary { airings: Airing[]; openRequests: number; owed: number; unpaid: number; }
+interface Summary { airings: Airing[]; openRequests: number; owed: number; unpaid: number; plans: number; }
 
 export default function AdvertiserPortalPage() {
   const { supabase } = useSupabase();
@@ -20,17 +20,19 @@ export default function AdvertiserPortalPage() {
     let active = true;
     void (async () => {
       try {
-        const [airings, req, inv] = await Promise.all([
+        const [airings, req, inv, plans] = await Promise.all([
           fetchAirings(supabase, client.id, dayAgo(30), dayAgo(0)),
           supabase.from("portal_requests").select("id", { count: "exact", head: true })
             .eq("client_id", client.id).in("status", ["new", "in_progress"]),
           supabase.from("sales_invoices").select("total").eq("client_id", client.id).eq("status", "unpaid"),
+          supabase.rpc("portal_plans", { p_client: client.id }),
         ]);
-        if (req.error || inv.error) throw new Error("load failed");
+        if (req.error || inv.error || plans.error) throw new Error("load failed");
         if (!active) return;
         const bills = (inv.data ?? []) as { total: number | null }[];
         setData({
           airings, openRequests: req.count ?? 0, unpaid: bills.length,
+          plans: ((plans.data ?? []) as Plan[]).filter((p) => p.state === "open").length,
           owed: bills.reduce((sum, b) => sum + (b.total ?? 0), 0),
         });
       } catch {
@@ -54,6 +56,12 @@ export default function AdvertiserPortalPage() {
 
   return (
     <div className="space-y-6">
+      {data.plans > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-6">
+          <h2 className="text-lg font-bold text-foreground">{data.plans === 1 ? "A plan is" : `${data.plans} plans are`} waiting for your answer</h2>
+          <Button asChild><Link href="/advertise/portal/plans">Review and approve</Link></Button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#74ddc7]/40 bg-[#74ddc7]/10 p-6">
         <div>
           <h2 className="text-lg font-bold text-foreground">Ready to get back on the air?</h2>

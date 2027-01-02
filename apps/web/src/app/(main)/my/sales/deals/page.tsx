@@ -21,7 +21,9 @@ import {
   Loader2,
   Printer,
 } from "lucide-react";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { shortDate } from "@/lib/advertiser-portal";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -55,8 +57,17 @@ interface Deal {
   notes: string | null;
   client_id: string | null;
   created_at: string;
-  client: { id: string; name: string } | null;
+  client: { id: string; name: string; portal_user_id: string | null } | null;
   items: DealItem[];
+  starts_on: string | null;
+  ends_on: string | null;
+  terms: string | null;
+  expires_on: string | null;
+  sent_at: string | null;
+  accepted_at: string | null;
+  accepted_name: string | null;
+  declined_at: string | null;
+  decline_reason: string | null;
 }
 
 interface ClientLite {
@@ -81,6 +92,10 @@ interface Draft {
   status: DealStatus;
   notes: string;
   items: DraftItem[];
+  starts_on: string;
+  ends_on: string;
+  terms: string;
+  expires_on: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -122,8 +137,8 @@ function formatCurrency(amount: number) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
+    minimumFractionDigits: amount % 1 ? 2 : 0,
+    maximumFractionDigits: 2,
   }).format(amount);
 }
 
@@ -145,6 +160,33 @@ function emptyDraft(clientId: string | null, useNew: boolean): Draft {
     status: "lead",
     notes: "",
     items: [],
+    starts_on: "",
+    ends_on: "",
+    terms: "",
+    expires_on: "",
+  };
+}
+
+function draftFromDeal(d: Deal): Draft {
+  return {
+    id: d.id,
+    title: d.title,
+    client_id: d.client_id,
+    useNewClient: false,
+    newClientName: "",
+    status: d.status,
+    notes: d.notes ?? "",
+    starts_on: d.starts_on ?? "",
+    ends_on: d.ends_on ?? "",
+    terms: d.terms ?? "",
+    expires_on: d.expires_on ?? "",
+    items: (d.items ?? []).map((it) => ({
+      key: newKey(),
+      product_id: it.product_id,
+      description: it.description ?? "",
+      qty: it.qty,
+      unit_price: Number(it.unit_price),
+    })),
   };
 }
 
@@ -168,7 +210,7 @@ export default function SalesDealsPage() {
       supabase
         .from("sales_deals")
         .select(
-          "id, title, status, subtotal, notes, client_id, created_at, client:crm_clients(id, name), items:sales_deal_items(id, product_id, description, qty, unit_price, line_total)",
+          "id, title, status, subtotal, notes, client_id, created_at, starts_on, ends_on, terms, expires_on, sent_at, accepted_at, accepted_name, declined_at, decline_reason, client:crm_clients(id, name, portal_user_id), items:sales_deal_items(id, product_id, description, qty, unit_price, line_total)",
         )
         .order("created_at", { ascending: false }),
       supabase.from("crm_clients").select("id, name").order("name"),
@@ -221,25 +263,6 @@ export default function SalesDealsPage() {
     setProducts(data.products);
   }
 
-  function draftFromDeal(d: Deal): Draft {
-    return {
-      id: d.id,
-      title: d.title,
-      client_id: d.client_id,
-      useNewClient: false,
-      newClientName: "",
-      status: d.status,
-      notes: d.notes ?? "",
-      items: (d.items ?? []).map((it) => ({
-        key: newKey(),
-        product_id: it.product_id,
-        description: it.description ?? "",
-        qty: it.qty,
-        unit_price: Number(it.unit_price),
-      })),
-    };
-  }
-
   function openNew() {
     setErr(null);
     setEditing(emptyDraft(null, clients.length === 0));
@@ -281,7 +304,7 @@ export default function SalesDealsPage() {
     ? round2(editing.items.reduce((s, it) => s + (it.qty || 0) * (it.unit_price || 0), 0))
     : 0;
 
-  async function save() {
+  async function save(send = false) {
     if (!editing) return;
     setSaving(true);
     setErr(null);
@@ -316,6 +339,12 @@ export default function SalesDealsPage() {
     }
 
     const subtotal = draftSubtotal;
+    const plan = {
+      starts_on: editing.starts_on || null,
+      ends_on: editing.ends_on || null,
+      terms: editing.terms.trim() || null,
+      expires_on: editing.expires_on || null,
+    };
     let dealId = editing.id;
 
     if (dealId) {
@@ -327,6 +356,7 @@ export default function SalesDealsPage() {
           status: editing.status,
           notes: editing.notes.trim() || null,
           subtotal,
+          ...plan,
         })
         .eq("id", dealId);
       if (error) {
@@ -334,7 +364,12 @@ export default function SalesDealsPage() {
         setSaving(false);
         return;
       }
-      await supabase.from("sales_deal_items").delete().eq("deal_id", dealId);
+      const { error: de } = await supabase.from("sales_deal_items").delete().eq("deal_id", dealId);
+      if (de) {
+        setErr(de.message);
+        setSaving(false);
+        return;
+      }
     } else {
       const { data: d, error } = await supabase
         .from("sales_deals")
@@ -345,6 +380,7 @@ export default function SalesDealsPage() {
           status: editing.status,
           notes: editing.notes.trim() || null,
           subtotal,
+          ...plan,
         })
         .select("id")
         .single();
@@ -373,6 +409,21 @@ export default function SalesDealsPage() {
       }
     }
 
+    if (send) {
+      const { error: se } = await supabase.rpc("sales_send_plan", {
+        p_deal: dealId, p_starts: plan.starts_on, p_ends: plan.ends_on, p_terms: plan.terms ?? "", p_expires: plan.expires_on,
+      });
+      if (se) {
+        // The deal itself is saved, so a second try must not create another one.
+        patch({ id: dealId, client_id: clientId, useNewClient: false });
+        setErr(`Saved, but not sent: ${se.message}`);
+        setSaving(false);
+        await reload();
+        return;
+      }
+      toast.success("Sent. The client can approve it in their portal. Nothing was emailed.");
+    }
+
     setSaving(false);
     setEditing(null);
     await reload();
@@ -394,6 +445,8 @@ export default function SalesDealsPage() {
   }
 
   const loading = deals === null;
+  const saved = editing?.id ? deals?.find((d) => d.id === editing.id) : undefined;
+  const canSend = editing !== null && ["lead", "quoted"].includes(editing.status) && !saved?.accepted_at;
   const dealList = deals ?? [];
 
   return (
@@ -670,6 +723,38 @@ export default function SalesDealsPage() {
                 </div>
               </div>
 
+              {/* The client's plan */}
+              <fieldset className="space-y-3 rounded-lg border border-border p-3">
+                <legend className="px-1 text-sm font-semibold text-foreground">What the client sees</legend>
+                <p className="text-xs text-muted-foreground">
+                  {saved?.accepted_at ? `Approved by ${saved.accepted_name} on ${shortDate(saved.accepted_at)}. The invoice uses what they approved.`
+                    : saved?.declined_at ? `Turned down ${shortDate(saved.declined_at)}${saved.decline_reason ? `: ${saved.decline_reason}` : "."}`
+                    : saved?.sent_at ? `Sent ${shortDate(saved.sent_at)}, no answer yet. Changes show only after you send it again.`
+                    : "The title, lines, dates and terms. They approve it in their portal before anything is booked."}
+                  {saved?.client && !saved.client.portal_user_id && " This client has no portal login yet, so they cannot see it."}
+                </p>
+                {canSend && (
+                  <>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      {([["starts_on", "First day"], ["ends_on", "Last day"], ["expires_on", "Reply by"]] as const).map(([key, label]) => (
+                        <label key={key} className="space-y-1.5 text-xs font-medium text-muted-foreground">
+                          {label}
+                          <input type="date" value={editing[key]} onChange={(e) => patch({ [key]: e.target.value })}
+                            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground" />
+                        </label>
+                      ))}
+                    </div>
+                    <textarea aria-label="Terms the client sees" rows={2} maxLength={4000} value={editing.terms}
+                      onChange={(e) => patch({ terms: e.target.value })} placeholder="When the spots run and anything the client should know"
+                      className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/50" />
+                    <button type="button" onClick={() => void save(true)} disabled={saving}
+                      className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50">
+                      {saved?.sent_at ? "Save and send again" : "Save and send to their portal"}
+                    </button>
+                  </>
+                )}
+              </fieldset>
+
               {/* Notes */}
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-muted-foreground">Notes</label>
@@ -723,7 +808,7 @@ export default function SalesDealsPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={save}
+                  onClick={() => void save()}
                   disabled={saving}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#74ddc7] px-4 py-2 text-sm font-bold text-[#0a0a0f] hover:bg-[#74ddc7]/90 transition-colors disabled:opacity-50"
                 >

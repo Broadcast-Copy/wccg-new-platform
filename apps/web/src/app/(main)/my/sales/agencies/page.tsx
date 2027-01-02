@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { Copy, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useSupabase } from "@/components/providers/supabase-provider";
 import { AgencyTheme } from "@/components/agency/agency-theme";
 import { CheckList, LinesTable, OrderFiles, Schedule, StatePill } from "@/components/agency/order-parts";
-import { money, shortDate } from "@/lib/advertiser-portal";
+import { dayAgo, money, shortDate } from "@/lib/advertiser-portal";
 import { ORDER_SELECT, needsStation, type Order } from "@/lib/agency-portal";
 
 interface AgencyRow {
@@ -32,6 +33,7 @@ interface AgencyRow {
 interface Data { agencies: AgencyRow[]; orders: Order[]; clients: { id: string; name: string; status: string }[] }
 
 const selectClass = "h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground";
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 const tomorrow = () => new Date(Date.now() + 864e5).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
 export default function SalesAgenciesPage() {
@@ -161,6 +163,8 @@ function OrderPanel({ order: o, clientName, agencyName, onChanged }: { order: Or
   const { supabase } = useSupabase();
   const [note, setNote] = useState("");
   const [from, setFrom] = useState(tomorrow);
+  const [billFrom, setBillFrom] = useState(o.starts_on);
+  const [billTo, setBillTo] = useState(() => (o.ends_on < today() ? o.ends_on : dayAgo(1)));
   const [busy, setBusy] = useState(false);
 
   const run = async (fn: string, args: Record<string, unknown>, done: string) => {
@@ -196,6 +200,17 @@ function OrderPanel({ order: o, clientName, agencyName, onChanged }: { order: Or
       <LinesTable order={o} />
       <OrderFiles order={o} onChanged={onChanged} station />
       <Schedule order={o} clientName={clientName} agencyName={agencyName} />
+
+      {(o.status === "accepted" || o.status === "cancelled") && o.starts_on < today() && (
+        <section className="space-y-3 border-t border-border pt-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="space-y-1.5"><Label htmlFor="bill-from">Bill spots aired from</Label><Input id="bill-from" type="date" value={billFrom} onChange={(e) => setBillFrom(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label htmlFor="bill-to">to</Label><Input id="bill-to" type="date" value={billTo} onChange={(e) => setBillTo(e.target.value)} /></div>
+            <Button variant="outline" disabled={busy || !billFrom || !billTo} onClick={() => void run("agency_make_invoice", { p_from: billFrom, p_to: billTo }, "Invoice made. The agency sees it in their portal.")}>Make invoice</Button>
+          </div>
+          <p className="text-muted-foreground">Bills only spots that aired and were not billed before, less commission. Payments are entered in <Link href="/my/sales/invoices" className="underline">Invoices</Link>.</p>
+        </section>
+      )}
 
       {o.status === "accepted" && (
         <section className="space-y-3 border-t border-border pt-4">

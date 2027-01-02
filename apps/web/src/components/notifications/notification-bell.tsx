@@ -37,6 +37,7 @@ import {
   Loader2,
   Trophy,
   Video,
+  Briefcase,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -77,6 +78,8 @@ const NOTIFICATION_ICONS: Record<string, typeof Bell> = {
   SYSTEM: Info,
   EVENT: Calendar,
   POINTS: Star,
+  SALES: Briefcase,
+  ACCOUNT: Briefcase,
 };
 
 const NOTIFICATION_COLORS: Record<string, string> = {

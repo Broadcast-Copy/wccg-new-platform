@@ -35,7 +35,23 @@ export interface PortalRequest {
   asset_ids: string[];
   status: RequestStatus;
   staff_reply: string | null;
+  deal_id: string | null;
   created_at: string;
+}
+
+/** A priced plan, exactly as it was sent. `version` changes whenever the station sends a new one. */
+export interface Plan {
+  id: string;
+  state: "open" | "accepted" | "declined" | "expired" | "closed";
+  plan: {
+    title: string; terms: string | null; starts_on: string | null; ends_on: string | null; total: number;
+    items: { description: string | null; qty: number; unit_price: number; line_total: number }[];
+  };
+  version: string;
+  sent_at: string;
+  expires_on: string | null;
+  accepted_at: string | null;
+  accepted_name: string | null;
 }
 
 export const REQUEST_KINDS: Record<RequestKind, string> = {

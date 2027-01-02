@@ -234,6 +234,9 @@ export default function SpotShopCheckoutPage() {
   // ────────────────────────────────────────────────────────────────────────
   return (
     <div className="max-w-4xl space-y-6">
+      <p role="note" className="rounded-xl border border-border bg-card p-4 text-sm text-foreground">
+        Saving here keeps the campaign and invoice in this browser only, and the client never sees them. To bill a client, use <Link href="/my/sales/deals" className="underline">Deals</Link>.
+      </p>
       {/* ── Header ─────────────────────────────────────────────────────── */}
       <div className="flex items-center gap-3">
         <Link

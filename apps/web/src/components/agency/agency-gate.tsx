@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSupabase } from "@/components/providers/supabase-provider";
+import { PortalLogin } from "@/components/advertiser/portal-login";
 import { useAuth } from "@/hooks/use-auth";
+import { forgetInvite, savedInvite } from "@/lib/portal-invite";
 import type { Agency } from "@/lib/agency-portal";
 
 const AgencyContext = createContext<{ agency: Agency } | null>(null);
@@ -25,19 +27,12 @@ const INVITE_KEY = "wccg_agency_invite";
 const TABS = [
   { href: "/advertise/agency", label: "Orders" },
   { href: "/advertise/agency/new", label: "New order" },
+  { href: "/advertise/agency/invoices", label: "Invoices" },
 ];
-
-/** Invite links carry the code after "#", which browsers never send to a server. */
-function savedInvite(): string {
-  if (typeof window === "undefined") return "";
-  const fromLink = new URLSearchParams(window.location.hash.slice(1)).get("invite");
-  if (fromLink) sessionStorage.setItem(INVITE_KEY, fromLink);
-  return fromLink ?? sessionStorage.getItem(INVITE_KEY) ?? "";
-}
 
 function InviteForm({ onDone }: { onDone: () => void }) {
   const { supabase } = useSupabase();
-  const [code, setCode] = useState(savedInvite);
+  const [code, setCode] = useState(() => savedInvite(INVITE_KEY));
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
@@ -46,8 +41,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
     const { data, error } = await supabase.rpc("agency_accept_invite", { p_code: code });
     setBusy(false);
     if (error) { toast.error(error.message); return; }
-    sessionStorage.removeItem(INVITE_KEY);
-    window.history.replaceState(null, "", window.location.pathname);
+    forgetInvite(INVITE_KEY);
     toast.success(`You are connected to ${data as string}.`);
     onDone();
   };
@@ -82,7 +76,7 @@ export function AgencyGate({ children }: { children: React.ReactNode }) {
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
-  useEffect(() => { savedInvite(); }, []);
+  useEffect(() => { savedInvite(INVITE_KEY); }, []);
   useEffect(() => {
     if (!userId) return;
     let active = true;
@@ -104,12 +98,8 @@ export function AgencyGate({ children }: { children: React.ReactNode }) {
       <Panel title="Sign in to your agency account">
         <p className="text-sm text-muted-foreground">
           Place orders for your clients, send commercials, and see when every spot is booked and aired.
-          If the station sent you an invite link, sign in or create a login first, then open the link again.
         </p>
-        <div className="flex flex-wrap gap-3">
-          <Button asChild><Link href="/login?next=/advertise/agency">Sign in</Link></Button>
-          <Button asChild variant="outline"><Link href="/register">Create a login</Link></Button>
-        </div>
+        <PortalLogin path="/advertise/agency" startNew={savedInvite(INVITE_KEY) !== ""} />
       </Panel>
     );
   } else if (mine?.error) {

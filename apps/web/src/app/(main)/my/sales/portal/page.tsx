@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Copy, Loader2, Paperclip, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -141,6 +142,7 @@ export default function SalesPortalPage() {
 
 function RequestCard({ request: r, clientName, onSaved }: { request: PortalRequest; clientName: string; onSaved: () => void }) {
   const { supabase } = useSupabase();
+  const router = useRouter();
   const [status, setStatus] = useState<RequestStatus>(r.status);
   const [reply, setReply] = useState(r.staff_reply ?? "");
   const [busy, setBusy] = useState(false);
@@ -153,6 +155,14 @@ function RequestCard({ request: r, clientName, onSaved }: { request: PortalReque
     if (error) { toast.error(`Not saved: ${error.message}`); return; }
     toast.success("Saved. The client sees this in their portal.");
     onSaved();
+  };
+
+  const makePlan = async () => {
+    setBusy(true);
+    const { data, error } = await supabase.rpc("sales_deal_from_request", { p_request: r.id });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    router.push(`/my/sales/deals?id=${data as string}`);
   };
 
   const openFiles = async () => {
@@ -188,6 +198,7 @@ function RequestCard({ request: r, clientName, onSaved }: { request: PortalReque
           {Object.entries(REQUEST_STATUS).map(([k, label]) => <option key={k} value={k}>{k === "new" ? "New" : label}</option>)}
         </select>
         <Button size="sm" onClick={save} disabled={busy || (status === r.status && reply.trim() === (r.staff_reply ?? ""))}>Save</Button>
+        {r.kind !== "question" && <Button size="sm" variant="outline" className="ml-auto" onClick={makePlan} disabled={busy}>{r.deal_id ? "Open the plan" : "Make a priced plan"}</Button>}
       </div>
     </article>
   );
