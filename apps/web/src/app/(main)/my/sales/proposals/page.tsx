@@ -15,12 +15,13 @@ import { StatusBadge } from "@/components/admin/status-badge";
 import { DetailModal } from "@/components/admin/detail-modal";
 import { DataTable, type Column } from "@/components/admin/data-table";
 import { loadOrSeed, persist, genId, formatCurrency, formatDate } from "@/lib/admin-storage";
+import { CARD_SPOT_RATES, RATE_DAYPARTS, type RateDayPart } from "@/lib/sales-rates";
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-type DayPart = "Morning Drive" | "Midday" | "Afternoon Drive" | "Evening" | "Overnight" | "Weekend";
+type DayPart = RateDayPart;
 type SpotType = ":30 Spot" | ":60 Spot" | "Sponsorship";
 
 interface LineItem {
@@ -55,12 +56,12 @@ interface Proposal {
 }
 
 const SPOT_TYPES: SpotType[] = [":30 Spot", ":60 Spot", "Sponsorship"];
-const DAYPARTS: DayPart[] = ["Morning Drive", "Midday", "Afternoon Drive", "Evening", "Overnight", "Weekend"];
+const DAYPARTS = RATE_DAYPARTS;
 
 const DEFAULT_RATES: Record<SpotType, Record<DayPart, number>> = {
-  ":30 Spot": { "Morning Drive": 75, Midday: 45, "Afternoon Drive": 65, Evening: 35, Overnight: 15, Weekend: 50 },
-  ":60 Spot": { "Morning Drive": 125, Midday: 75, "Afternoon Drive": 110, Evening: 55, Overnight: 25, Weekend: 85 },
-  Sponsorship: { "Morning Drive": 250, Midday: 150, "Afternoon Drive": 225, Evening: 100, Overnight: 50, Weekend: 175 },
+  ":30 Spot": CARD_SPOT_RATES,
+  ":60 Spot": CARD_SPOT_RATES,
+  Sponsorship: { "Morning Drive": 250, Midday: 150, "Afternoon Drive": 225, Evening: 100, Overnight: 50, "Weekend Morning": 175, Weekend: 175 },
 };
 
 const DEFAULT_ADDONS: AddOn[] = [
@@ -150,7 +151,7 @@ export default function ProposalsPage() {
   function addLineItem() {
     setLineItems((prev) => [
       ...prev,
-      { id: genId("li"), spotType: ":30 Spot", dayPart: "Morning Drive", quantity: 10, rate: 75 },
+      { id: genId("li"), spotType: ":30 Spot", dayPart: "Morning Drive", quantity: 10, rate: 60 },
     ]);
   }
 

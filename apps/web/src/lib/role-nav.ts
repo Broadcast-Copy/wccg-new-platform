@@ -103,6 +103,7 @@ export const creatorNav: RoleNavItem[] = [
   // Pinned — highest-frequency destinations, no heading.
   { href: "/my", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/my/messages", label: "Messages", icon: MessageCircle },
+  { href: "/artists", label: "My Songs & Airplay", icon: Disc3 },
 
   // Create — the production tools.
   { href: "/my/studio", label: "Broadcast Studio", icon: Mic, section: "Create" },
@@ -191,8 +192,8 @@ export const adminOperationsNav: RoleNavItem[] = [
 
 export const adminSalesNav: RoleNavItem[] = [
   { href: "/my/sales", label: "Sales Dashboard", icon: BarChart3 },
-  { href: "/advertise/portal/campaign-builder", label: "Campaign Builder", icon: Megaphone },
-  { href: "/advertise/portal/dashboard", label: "Campaign Dashboard", icon: BarChart3 },
+  { href: "/my/sales/portal", label: "Advertiser Portal", icon: Megaphone },
+  { href: "/my/sales/agencies", label: "Agencies", icon: Briefcase },
   { href: "/my/admin/segments", label: "Audience Segments", icon: Users },
   { href: "/my/admin/inventory", label: "Ad Inventory", icon: Package },
   { href: "/my/admin/advertisers", label: "Advertisers", icon: Briefcase },

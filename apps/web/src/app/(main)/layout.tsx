@@ -32,6 +32,7 @@ import {
   ShoppingCart,
   ShoppingBag,
   MapPin,
+  Newspaper,
   type LucideIcon,
 } from "lucide-react";
 import { useSupabase } from "@/components/providers/supabase-provider";
@@ -47,6 +48,7 @@ const streamingChannels = [
 // Full nav links for mobile drawer
 const mobileNavLinks = [
   { href: "/", label: "Home", icon: Home },
+  { href: "/news", label: "Local News", icon: Newspaper },
   { href: "/events", label: "Events", icon: CalendarDays },
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/videos", label: "Watch", icon: Video },
@@ -323,6 +325,7 @@ export default function MainLayout({
             <StreamingMegaMenu />
             {/* Watch — public video wall */}
             <NavLink href="/videos" label="Watch" pathname={pathname} icon={Video} />
+            <NavLink href="/news" label="News" pathname={pathname} />
             {/* Support */}
             <NavLink href="/contact" label="Support" pathname={pathname} />
           </nav>
@@ -392,6 +395,7 @@ export default function MainLayout({
               <nav className="flex flex-col gap-1.5">
                 <Link href="/advertise" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">Become An Advertiser</Link>
                 <Link href="/advertise/portal" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">Advertiser Portal</Link>
+                <Link href="/advertise/agency" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">Agency Portal</Link>
                 <Link href="/advertise/guidelines" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">Advertiser Guidelines</Link>
                 <Link href="/advertise/media-kit" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">WCCG Media Kit</Link>
               </nav>
@@ -415,6 +419,7 @@ export default function MainLayout({
               <nav className="flex flex-col gap-1.5">
                 <Link href="/creators" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">Become A Creator</Link>
                 <Link href="/creators/podcast" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">Podcast &amp; Launch</Link>
+                <Link href="/artists" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">Independent Artists</Link>
                 <Link href="/creators/upload-music" className="text-sm text-foreground/50 hover:text-[#74ddc7] transition-colors">Upload Music</Link>
               </nav>
             </div>

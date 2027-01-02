@@ -3,6 +3,7 @@
 import { Music, Upload, CheckCircle2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
+import Link from "next/link";
 import { useState } from "react";
 
 const guidelines = [
@@ -51,6 +52,9 @@ export default function UploadMusicPage() {
           WCCG 104.5 FM is always looking for fresh talent. Whether you&apos;re a local NC artist or from anywhere
           in the country, submit your music for consideration. Selected tracks get airplay across our 6 channels,
           reaching listeners throughout the Fayetteville market and beyond through our digital streams.
+        </p>
+        <p className="text-foreground">
+          Want to see when your song plays? <Link href="/artists" className="underline">Send it from an artist login</Link> instead.
         </p>
       </div>
 

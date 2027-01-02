@@ -263,7 +263,7 @@ function ClientEditDialog({ client, onClose, onSaved }: { client: Client | null;
     name: client?.name ?? "", company: client?.company ?? "", industry: client?.industry ?? "",
     contact_name: client?.contact_name ?? "", contact_email: client?.contact_email ?? "", contact_phone: client?.contact_phone ?? "",
     website: client?.website ?? "", address: client?.address ?? "", status: client?.status ?? "lead",
-    portal_email: client?.portal_email ?? "", notes: client?.notes ?? "",
+    notes: client?.notes ?? "",
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -310,7 +310,6 @@ function ClientEditDialog({ client, onClose, onSaved }: { client: Client | null;
             </select>
           </div>
           <Field label="Address" value={f.address} onChange={(v) => setF({ ...f, address: v })} />
-          <Field label="Portal login email" value={f.portal_email} onChange={(v) => setF({ ...f, portal_email: v })} placeholder="for client portal access" />
         </div>
         <div>
           <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-muted-foreground">Notes</label>

@@ -71,6 +71,8 @@ const advertisingItems: NavSection[] = [
     items: [
       { href: "/my/sales", label: "Sales Dashboard", icon: DollarSign },
       { href: "/my/sales/crm", label: "CRM — Clients", icon: Briefcase },
+      { href: "/my/sales/portal", label: "Advertiser Portal", icon: Megaphone },
+      { href: "/my/sales/agencies", label: "Agencies", icon: Briefcase },
       { href: "/my/sales/production-orders", label: "Production Orders", icon: FileText },
       { href: "/my/sales/pipeline", label: "Pipeline", icon: BarChart3 },
       { href: "/my/sales/invoices", label: "Invoices", icon: Receipt },
@@ -113,6 +115,7 @@ const gmItems: NavItem[] = [
   { href: "/my/admin/gm/revenue", label: "Revenue", icon: DollarSign },
   { href: "/my/admin/gm/staff", label: "Staff Directory", icon: Building2 },
   { href: "/my/admin/gm/meetings", label: "Meeting Notes", icon: FileText },
+  { href: "/my/admin/audience", label: "Audience Growth", icon: BarChart3 },
   { href: "/my/admin/gm/ratings", label: "Ratings", icon: BarChart3 },
   { href: "/my/admin/gm/competitors", label: "Competitors", icon: Radio },
   { href: "/my/admin/gm/goals", label: "Strategic Goals", icon: Star },
@@ -176,8 +179,10 @@ function getRoleItems(flags: {
       label: "Administration",
       items: [
         { href: "/my/admin/campaigns", label: "Campaigns", icon: Megaphone },
+        { href: "/my/admin/audience", label: "Audience Growth", icon: BarChart3 },
         { href: "/my/admin/reports", label: "Reports", icon: BarChart3 },
         { href: "/my/admin/programming", label: "Programming", icon: Radio },
+        { href: "/my/admin/music", label: "Songs from Artists", icon: Mic },
         { href: "/my/events", label: "Events Manager", icon: CalendarDays },
         { href: "/my/studio", label: "Broadcast Studio", icon: Clapperboard },
         { href: "/my/mixes", label: "Media Manager", icon: FolderOpen },

@@ -24,6 +24,7 @@ const sections = [
     title: "Community",
     icon: Users2,
     links: [
+      { label: "Local News", href: "/news" },
       { label: "Events & Tickets", href: "/events" },
       { label: "Contests", href: "/contests" },
       { label: "Community Directory", href: "/community" },
@@ -71,6 +72,7 @@ const sections = [
     links: [
       { label: "Become An Advertiser", href: "/advertise" },
       { label: "Advertiser Portal", href: "/advertise/portal" },
+      { label: "Agency Portal", href: "/advertise/agency" },
       { label: "Advertiser Guidelines", href: "/advertise/guidelines" },
       { label: "WCCG Media Kit", href: "/advertise/media-kit" },
     ],
@@ -81,6 +83,7 @@ const sections = [
     links: [
       { label: "Become A Creator", href: "/creators" },
       { label: "Podcast & Launch", href: "/creators/podcast" },
+      { label: "Independent Artists", href: "/artists" },
       { label: "Upload Music", href: "/creators/upload-music" },
     ],
   },

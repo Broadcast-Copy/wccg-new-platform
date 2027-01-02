@@ -164,7 +164,7 @@ const ROLES: RoleDef[] = [
       "Client management",
       "Ad management",
     ],
-    destination: "/advertise/portal/clients",
+    destination: "/my/sales/portal",
     icon: DollarSign,
     userCount: 3,
   },

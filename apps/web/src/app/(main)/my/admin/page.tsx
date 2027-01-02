@@ -35,6 +35,7 @@ import {
   Film,
   Rocket,
   type LucideIcon,
+  TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
@@ -79,6 +80,7 @@ const opsModules: AdminModule[] = [
   { icon: Briefcase, title: "Project Manager", description: "Board of station projects + tasks, linked to clients and production orders.", href: "/my/admin/projects", color: "from-[#7401df] to-[#4c1d95]" },
   { icon: Users, title: "CRM — Clients", description: "Maintain all clients, their portal assets, and production orders.", href: "/my/sales/crm", color: "from-[#3b82f6] to-[#1d4ed8]" },
   { icon: FileAudio, title: "Production Orders", description: "Submit + track production orders with file attachments.", href: "/my/sales/production-orders", color: "from-[#f59e0b] to-[#d97706]" },
+  { icon: TrendingUp, title: "Audience Growth", description: "Followers gained and lost, social views, and online listening over time.", href: "/my/admin/audience", color: "from-[#3b82f6] to-[#1d4ed8]" },
   { icon: BarChart3, title: "Station Analytics", description: "Engagement, signups, DJ activity, record-pool usage. Real data, not mocks.", href: "/my/admin/analytics", color: "from-[#3b82f6] to-[#1d4ed8]" },
   { icon: Disc3, title: "DJ Slots", description: "Assign DJs to weekly mix-show slots. Fill empty rotation slots.", href: "/my/admin/dj-slots", color: "from-[#7401df] to-[#4c1d95]" },
   { icon: Headphones, title: "DJ Drops", description: "Who's missing this week — uploaded mix-show audio per slot.", href: "/my/admin/dj-drops", color: "from-[#3b82f6] to-[#1d4ed8]" },
@@ -97,7 +99,7 @@ const defaultModules: AdminModule[] = [
   { icon: Rocket, title: "Broadcast Copy — Pipeline", description: "Early-access requests from broadcastcopy.ai — work the SaaS sales pipeline.", href: "/my/admin/broadcast-copy", color: "from-[#ff4a1c] to-[#b91c1c]" },
   { icon: ScrollText, title: "Broadcast Copy — Publish", description: "Publish changelog releases + feature cards to broadcastcopy.ai in real time.", href: "/my/admin/broadcast-copy/publish", color: "from-[#74ddc7] to-[#0d9488]" },
   { icon: CalendarDays, title: "Events & Tickets", description: "Create events, manage ticket sales, and check-ins.", href: "/events/create", color: "from-[#ec4899] to-[#be185d]" },
-  { icon: Megaphone, title: "Advertising", description: "Manage ad campaigns, clients, creatives, and billing.", href: "/advertise/portal", color: "from-[#dc2626] to-[#b91c1c]" },
+  { icon: Megaphone, title: "Advertising", description: "Client logins, cart numbers and campaign requests.", href: "/my/sales/portal", color: "from-[#dc2626] to-[#b91c1c]" },
   { icon: Music, title: "Shows & Programming", description: "Manage show listings, host assignments, and schedules.", href: "/shows", color: "from-[#7401df] to-[#4c1d95]" },
   { icon: BarChart3, title: "Analytics", description: "Listener metrics, stream stats, and engagement data.", href: "/my/admin/streaming-analytics", color: "from-[#f59e0b] to-[#d97706]" },
   { icon: Settings, title: "Platform Settings", description: "Site configuration, branding, and system preferences.", href: "/my/admin", color: "from-[#8b5cf6] to-[#6d28d9]" },
@@ -106,10 +108,10 @@ const defaultModules: AdminModule[] = [
 
 const salesModules: AdminModule[] = [
   { icon: Megaphone, title: "Campaign Builder", description: "Create and manage advertising campaigns.", href: "/my/admin/campaigns", color: "from-[#dc2626] to-[#b91c1c]" },
-  { icon: Briefcase, title: "Client Manager", description: "Manage advertiser accounts and contacts.", href: "/advertise/portal/clients", color: "from-[#3b82f6] to-[#1d4ed8]" },
+  { icon: Briefcase, title: "Client Manager", description: "Manage advertiser accounts and contacts.", href: "/my/sales/crm", color: "from-[#3b82f6] to-[#1d4ed8]" },
   { icon: BarChart3, title: "Sales Reports", description: "Revenue tracking, pipeline, and sales analytics.", href: "/my/admin/reports", color: "from-[#f59e0b] to-[#d97706]" },
-  { icon: FileAudio, title: "Rate Cards", description: "Manage advertising rates and packages.", href: "/advertise/portal", color: "from-[#74ddc7] to-[#0d9488]" },
-  { icon: Settings, title: "Advertising Portal", description: "Full advertiser management portal.", href: "/advertise/portal", color: "from-[#8b5cf6] to-[#6d28d9]" },
+  { icon: FileAudio, title: "Rate Cards", description: "Manage advertising rates and packages.", href: "/my/sales/rate-cards", color: "from-[#74ddc7] to-[#0d9488]" },
+  { icon: Settings, title: "Advertising Portal", description: "Client logins, cart numbers and campaign requests.", href: "/my/sales/portal", color: "from-[#8b5cf6] to-[#6d28d9]" },
 ];
 
 const productionModules: AdminModule[] = [
