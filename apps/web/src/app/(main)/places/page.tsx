@@ -1,294 +1,242 @@
 "use client";
 
 /**
- * Places — directory map + list. Phase B3.
- *
- * Data: reads `directory_listings` directly from Supabase in the browser
- * (no API server; RLS-protected anon key). Static-export friendly.
- *
- * Map: MapLibre GL via CDN (loaded lazily) on top of OSM raster tiles to
- * skip an npm dep + an API key for v1. Upgrade path: vector tiles + Mapbox.
+ * The directory. Rewards come first, one photo to a screen on a phone; every
+ * place, photo or not, is in the list below. Reads Supabase from the browser
+ * with the public key; row security is the real gate.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { MapPin, Search } from "lucide-react";
+import { Map as MapIcon, Phone, Search } from "lucide-react";
+import { HEAD, MUTED, Night, PAD, RED, Shot, Stamp, WHITE, WORDS, feed } from "@/components/places/flash";
+import { PlaceRow } from "@/components/places/place-row";
+import { PlacesMap } from "@/components/places/places-map";
+import { RewardShot, rewardAction } from "@/components/places/reward-shot";
+import { Ticket } from "@/components/places/ticket";
+import { useRewards, type Reward } from "@/components/places/use-rewards";
+import { openText, type Hours } from "@/lib/hours";
+import { photoUrl } from "@/lib/place-photo";
 import { createClient } from "@/lib/supabase/client";
+import { CATEGORY_WORDS, points, realPhoto } from "@/lib/places";
 
 interface Place {
   id: string;
   slug: string;
   name: string;
   category: string;
+  description: string | null;
   city: string | null;
-  address: string | null;
-  lat: number | null;
-  lng: number | null;
-  imageUrl: string | null;
-  featured: boolean;
-}
-
-/** Shape of the columns we read from `directory_listings`. */
-interface DirectoryRow {
-  id: string;
-  slug: string | null;
-  name: string | null;
-  category: string | null;
-  city: string | null;
-  address: string | null;
+  phone: string | null;
   lat: number | null;
   lng: number | null;
   image_url: string | null;
-  featured: boolean | null;
+  hours: Hours | null;
 }
 
-const CATEGORIES = [
-  "All",
-  "Restaurants",
-  "Beauty & Barber",
-  "Churches",
-  "Health & Wellness",
-  "Home Services",
-  "Auto Services",
-  "Education",
-  "Entertainment",
-  "Legal Services",
-  "Real Estate",
-  "Government & Services",
-];
-
-function mapRow(row: DirectoryRow): Place {
-  return {
-    id: row.id,
-    slug: row.slug ?? row.id,
-    name: row.name ?? "Untitled",
-    category: row.category ?? "",
-    city: row.city,
-    address: row.address,
-    lat: row.lat,
-    lng: row.lng,
-    imageUrl: row.image_url,
-    featured: row.featured ?? false,
-  };
-}
+const FIRST = 24;
 
 export default function PlacesPage() {
-  const [places, setPlaces] = useState<Place[]>([]);
-  const [loading, setLoading] = useState(true);
+  const standing = useRewards();
+  const { rewards, balance, open } = standing;
+  const [places, setPlaces] = useState<Place[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All");
-  const mapDivRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<unknown>(null);
+  const [category, setCategory] = useState<string | null>(null);
+  const [everything, setEverything] = useState(false);
+  const [map, setMap] = useState(false);
+  const [ticket, setTicket] = useState<{ reward?: Reward } | null>(null);
 
-  // Fetch list whenever filters change. setState happens post-await behind an
-  // `active` guard — never synchronously in the effect body. The loading flag
-  // is raised in the filter-change handlers (event handlers), not here.
   useEffect(() => {
     let active = true;
-    const supabase = createClient();
-    const term = search.trim();
-
-    (async () => {
-      let query = supabase
+    void (async () => {
+      const { data, error } = await createClient()
         .from("directory_listings")
-        .select(
-          "id, slug, name, category, city, address, lat, lng, image_url, featured",
-        )
+        .select("id, slug, name, category, description, city, phone, lat, lng, image_url, hours")
         .eq("status", "ACTIVE")
-        .order("featured", { ascending: false })
-        .order("name", { ascending: true })
-        .limit(150);
-
-      if (category !== "All") query = query.eq("category", category);
-      if (term) {
-        query = query.or(
-          `name.ilike.%${term}%,description.ilike.%${term}%,city.ilike.%${term}%`,
-        );
-      }
-
-      const { data, error } = await query;
+        .order("name")
+        .limit(500);
       if (!active) return;
-      if (error || !data) {
-        setPlaces([]);
-      } else {
-        setPlaces((data as DirectoryRow[]).map(mapRow));
-      }
-      setLoading(false);
+      setFailed(!!error);
+      setPlaces((data ?? []) as Place[]);
     })();
-
     return () => {
       active = false;
     };
-  }, [category, search]);
-
-  // Lazy-load MapLibre GL from CDN once on mount.
-  useEffect(() => {
-    if (typeof window === "undefined" || !mapDivRef.current) return;
-    let cancelled = false;
-    (async () => {
-      // Inject the MapLibre CSS + JS via CDN if not already present.
-      if (!document.getElementById("maplibre-css")) {
-        const link = document.createElement("link");
-        link.id = "maplibre-css";
-        link.rel = "stylesheet";
-        link.href = "https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.css";
-        document.head.appendChild(link);
-      }
-      // @ts-expect-error — global injection via CDN
-      if (!window.maplibregl) {
-        await new Promise<void>((res, rej) => {
-          const s = document.createElement("script");
-          s.src = "https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.js";
-          s.onload = () => res();
-          s.onerror = () => rej(new Error("maplibre load failed"));
-          document.head.appendChild(s);
-        });
-      }
-      if (cancelled || !mapDivRef.current) return;
-      // @ts-expect-error — CDN global
-      const ml = window.maplibregl;
-      const map = new ml.Map({
-        container: mapDivRef.current,
-        style: {
-          version: 8,
-          sources: {
-            osm: {
-              type: "raster",
-              tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-              tileSize: 256,
-              attribution: "© OpenStreetMap contributors",
-            },
-          },
-          layers: [{ id: "osm", type: "raster", source: "osm" }],
-        },
-        center: [-78.879, 35.054], // Fayetteville, NC
-        zoom: 11,
-      });
-      mapRef.current = map;
-    })();
-    return () => {
-      cancelled = true;
-      // @ts-expect-error — runtime ref
-      mapRef.current?.remove?.();
-    };
   }, []);
 
-  // Re-paint markers when places change.
-  useEffect(() => {
-    const map = mapRef.current as {
-      _wccgMarkers?: Array<{ remove: () => void }>;
-    } | null;
-    if (!map) return;
-    const existing = map._wccgMarkers ?? [];
-    existing.forEach((m) => m.remove());
-    // @ts-expect-error — CDN global
-    const ml = window.maplibregl;
-    const fresh: Array<{ remove: () => void }> = [];
-    for (const p of places) {
-      if (p.lat == null || p.lng == null) continue;
-      const el = document.createElement("a");
-      el.href = `/places/${p.slug}`;
-      el.className =
-        "block h-7 w-7 rounded-full bg-[#dc2626] ring-2 ring-white shadow-lg shadow-red-500/30 transition-transform hover:scale-110";
-      el.title = p.name;
-      const marker = new ml.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map);
-      fresh.push(marker);
-    }
-    map._wccgMarkers = fresh;
-  }, [places]);
-
-  const filteredCount = useMemo(() => places.length, [places]);
+  const rewardAt = useMemo(() => new Map([...rewards].reverse().map((r) => [r.place_id, r])), [rewards]);
+  const categories = useMemo(() => Object.keys(CATEGORY_WORDS).filter((c) => places?.some((p) => p.category === c)), [places]);
+  const shown = useMemo(() => {
+    const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+    return (places ?? [])
+      .filter((p) => (!category || p.category === category) && words.every((w) => `${p.name} ${p.description ?? ""} ${p.city ?? ""} ${p.category}`.toLowerCase().includes(w)))
+      .sort((a, b) => Number(rewardAt.has(b.id)) - Number(rewardAt.has(a.id)));
+  }, [places, search, category, rewardAt]);
+  const pins = useMemo(
+    () => shown.flatMap((p) => (p.lat != null && p.lng != null ? [{ lat: p.lat, lng: p.lng, name: p.name, href: `/places/${p.slug}`, big: rewardAt.has(p.id) }] : [])),
+    [shown, rewardAt],
+  );
+  const visible = everything ? shown : shown.slice(0, FIRST);
+  const [first, ...rest] = rewards;
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-3">
-        <h1 className="text-3xl font-black tracking-tight text-foreground md:text-4xl">
-          Places in our footprint
-        </h1>
-        <p className="max-w-2xl text-base text-muted-foreground">
-          Eat, drink, listen, shop. {filteredCount} verified local spots — check in for +50 WP.
-        </p>
-      </header>
+    <Night>
+      {first && <style>{"html{scroll-snap-type:y proximity;scroll-padding-top:6.1875rem}"}</style>}
+      {ticket && <Ticket reward={ticket.reward} standing={standing} onClose={() => setTicket(null)} />}
 
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[240px]">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => {
-              setLoading(true);
-              setSearch(e.target.value);
-            }}
-            placeholder="Search places…"
-            className="w-full rounded-full border border-border bg-card px-9 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#74ddc7]/40"
-          />
+      {open && (
+        <div className={`${PAD} flex flex-wrap items-center justify-between gap-3 bg-white py-3 text-black`}>
+          <p className="text-lg font-bold">Your code for {open.title} is open.</p>
+          <button type="button" className={`${RED} h-12`} onClick={() => setTicket({})}>Show my code</button>
         </div>
-        <div className="flex flex-wrap gap-1 rounded-full bg-muted p-0.5 text-xs">
-          {CATEGORIES.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => {
-                setLoading(true);
-                setCategory(c);
-              }}
-              className={`rounded-full px-3 py-1.5 font-semibold transition-colors ${
-                c === category ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {c}
+      )}
+
+      {first ? (
+        <section aria-label="Rewards">
+          <h1 className="sr-only">Get it with points around Fayetteville</h1>
+          <Hero reward={first} standing={standing} onOpen={() => setTicket({ reward: first })} />
+          {rest.length > 0 && (
+            <div className="lg:-mt-16 lg:flex lg:flex-wrap lg:gap-1.5 lg:px-1.5">
+              {rest.map((r) => (
+                <RewardShot key={r.id} reward={r} standing={standing} onOpen={() => setTicket({ reward: r })} className={`${feed} snap-start lg:!h-[32.5rem] lg:grow ${rest.length % 3 === 1 ? "lg:basis-[40%]" : "lg:basis-[30%]"}`} />
+              ))}
+            </div>
+          )}
+        </section>
+      ) : (
+        standing.loaded && <Opener count={places?.length ?? 0} />
+      )}
+
+      <div className={`${PAD} grid snap-start gap-x-18 gap-y-14 pt-14 [&>*]:min-w-0 lg:grid-cols-2 lg:pt-18`}>
+        <section aria-labelledby="all">
+          <div className="flex items-end justify-between gap-4">
+            <h2 id="all" className={`${HEAD} text-[2.5rem] lg:text-[2.75rem]`}>All {places?.length || ""} places</h2>
+            <button type="button" aria-pressed={map} onClick={() => setMap((v) => !v)} className={`${MUTED} h-11 px-4 text-base`}>
+              <MapIcon className="h-5 w-5" /> {map ? "Hide map" : "Map"}
             </button>
-          ))}
-        </div>
+          </div>
+          <div className="relative mt-5">
+            <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-white/60" />
+            <input
+              type="search"
+              aria-label="Search places"
+              placeholder="Name, food or city"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-13 w-full rounded-2xl bg-white/12 pl-12 pr-4 text-lg placeholder:text-white/60 focus-visible:outline-3 focus-visible:outline-white"
+            />
+          </div>
+          <div role="group" aria-label="Type of place" className="-mx-5 mt-3 flex gap-5 overflow-x-auto px-5 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:gap-y-0 lg:px-0">
+            {[null, ...categories].map((c) => (
+              <button
+                key={c ?? "all"}
+                type="button"
+                aria-pressed={category === c}
+                onClick={() => setCategory(c)}
+                className="min-h-11 shrink-0 border-b-3 border-transparent text-lg font-semibold text-white/65 hover:text-white focus-visible:outline-3 focus-visible:outline-white aria-pressed:border-[#e0141e] aria-pressed:text-white"
+              >
+                {c ? CATEGORY_WORDS[c] : "All"}
+              </button>
+            ))}
+          </div>
+
+          {map && <PlacesMap pins={pins} className="mt-4 h-96" />}
+          <p role="status" className={places && shown.length === places.length ? "sr-only" : "pt-4 text-white/65"}>
+            {!places ? "Loading places…" : failed ? "The places didn't load. Check your connection and reload the page." : shown.length === 0 ? "Nothing matches. Try a shorter word or a different type." : `${shown.length} ${shown.length === 1 ? "place" : "places"}`}
+          </p>
+          <ul className="mt-1">
+            {visible.map((p) => {
+              const reward = rewardAt.get(p.id);
+              return (
+                <li key={p.id}>
+                  <PlaceRow
+                    name={p.name}
+                    detail={[CATEGORY_WORDS[p.category] ?? p.category, p.city, openText(p.hours)?.replace(/^O|^C/, (x) => x.toLowerCase())].filter(Boolean).join(", ")}
+                    photo={realPhoto(p.image_url) ?? (reward && photoUrl(reward.photo))}
+                    href={`/places/${p.slug}`}
+                    side={
+                      reward ? (
+                        <span className="text-lg font-bold">{points(reward.points_cost)}</span>
+                      ) : (
+                        p.phone && (
+                          <a href={`tel:${p.phone}`} aria-label={`Call ${p.name}`} className="grid h-11 w-11 place-items-center rounded-full bg-white/12 hover:bg-white/25 focus-visible:outline-3 focus-visible:outline-white">
+                            <Phone className="h-5 w-5" />
+                          </a>
+                        )
+                      )
+                    }
+                  />
+                </li>
+              );
+            })}
+          </ul>
+          {shown.length > visible.length && (
+            <button type="button" className={`${MUTED} mt-5 w-full`} onClick={() => setEverything(true)}>Show {shown.length - visible.length} more</button>
+          )}
+        </section>
+
+        {first && (
+          <section className="relative -mx-5 flex h-[32rem] flex-col justify-end overflow-hidden lg:sticky lg:top-24 lg:mx-0">
+            <Shot src="/images/places/owner.webp" focus="max-lg:object-[72%_50%]" shade="bg-[linear-gradient(#0000_35%,#000e)] lg:bg-[linear-gradient(90deg,#000c,#0000_65%)]" />
+            <div className="relative p-5 lg:max-w-sm lg:p-8">
+              <h2 className={`${HEAD} text-[2.5rem]`}>Is one of these yours?</h2>
+              <p className="mb-5 mt-3 text-lg leading-snug text-white/90">Claim your page, add your photos and pick what listeners can get with points.</p>
+              <Link href="/places/claim" className={`${WHITE} w-full lg:w-auto`}>Claim your page</Link>
+            </div>
+          </section>
+        )}
       </div>
 
-      {/* Map + list */}
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <div
-          ref={mapDivRef}
-          className="h-[480px] overflow-hidden rounded-2xl border border-border bg-muted"
-        />
-        <ul className="max-h-[480px] space-y-2 overflow-y-auto rounded-2xl border border-border bg-card p-2">
-          {loading && (
-            <li className="px-4 py-6 text-center text-sm text-muted-foreground">Loading…</li>
-          )}
-          {!loading && places.length === 0 && (
-            <li className="px-4 py-6 text-center text-sm text-muted-foreground">
-              No places match. Try a different filter.
-            </li>
-          )}
-          {places.map((p) => (
-            <li key={p.id}>
-              <Link
-                href={`/places/${p.slug}`}
-                className="flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-foreground/[0.04]"
-              >
-                {p.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={p.imageUrl}
-                    alt={p.name}
-                    className="h-12 w-12 shrink-0 rounded-xl object-cover"
-                  />
-                ) : (
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#3b82f6] to-[#1d4ed8]">
-                    <MapPin className="h-5 w-5 text-white" />
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate font-semibold text-foreground">{p.name}</h3>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {p.category ? `${p.category} · ` : ""}
-                    {p.city ?? p.address ?? "Address pending"}
-                  </p>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
+      {balance !== null && standing.used.length > 0 && (
+        <p className={`${PAD} pt-10 text-lg`}>
+          <Link href="/places/roll" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">See everything you got with points</Link>
+        </p>
+      )}
+    </Night>
+  );
+}
+
+/** The first reward: a full screen on a phone, a wide photo with the words beside it on a computer. */
+function Hero({ reward, standing, onOpen }: { reward: Reward; standing: ReturnType<typeof useRewards>; onOpen: () => void }) {
+  const { balance, used } = standing;
+  const { label, ready } = rewardAction(reward, standing);
+  const hours = openText(reward.place.hours);
+  const waiting = used.some((c) => c.offer_id === reward.id);
+  return (
+    <article className={`${feed} relative flex snap-start flex-col justify-end overflow-hidden lg:!h-[min(46rem,82vh)] lg:flex-row lg:items-center`}>
+      {/* On a computer the photo stops short of the right edge, so the words sit beside it. */}
+      <div className="absolute inset-0 lg:right-[30%]">
+      <Shot
+        src={photoUrl(reward.photo)}
+        lit={balance === null || waiting ? 1 : balance / reward.points_cost}
+        eager
+        shade="bg-[linear-gradient(#0006,#0000_18%)] lg:bg-[linear-gradient(90deg,#0000_55%,#080808),linear-gradient(#0000_70%,#080808)]"
+      />
       </div>
-    </div>
+      {balance !== null && (
+        <Link href="/places/roll" className="absolute right-4 top-4 z-10 inline-flex h-11 items-center rounded-full bg-white px-4 text-[1.0625rem] font-bold text-black">{points(balance)}</Link>
+      )}
+      <div className={`${WORDS} lg:w-[44%] lg:!bg-none lg:p-0 lg:pr-14`}>
+        {hours && <p className="mb-3 lg:mb-5"><Stamp className="text-[1.0625rem] lg:text-[1.375rem]">{hours}</Stamp></p>}
+        <h2 className={`${HEAD} text-[2.625rem] [overflow-wrap:anywhere] lg:text-[clamp(3.25rem,5.4vw,5.25rem)]`}>{reward.title}</h2>
+        <p className="mb-4 mt-2 text-[1.0625rem] leading-snug text-white/85 lg:mb-7 lg:mt-5 lg:text-[1.375rem]">At {reward.place.name} for {points(reward.points_cost)}.</p>
+        <button type="button" onClick={onOpen} className={`${ready ? RED : MUTED} w-[calc(100%-4.25rem)] lg:h-16 lg:w-auto lg:text-[1.3125rem]`}>{label}</button>
+      </div>
+    </article>
+  );
+}
+
+/** Before any business has a live reward, the page opens by asking for the first one. */
+function Opener({ count }: { count: number }) {
+  return (
+    <header className="relative flex h-[min(38rem,78svh)] flex-col justify-end overflow-hidden">
+      <Shot src="/images/places/owner.webp" focus="max-lg:object-[72%_50%]" eager shade="bg-[linear-gradient(#0000_30%,#080808)] lg:bg-[linear-gradient(90deg,#000c,#0000_65%),linear-gradient(#0000_70%,#080808)]" />
+      <div className={`${PAD} relative max-w-3xl pb-6 lg:pb-14`}>
+        <h1 className={`${HEAD} text-[3rem] lg:text-[5.25rem]`}>{count ? `${count} places` : "Places"} around Fayetteville</h1>
+        <p className="mb-5 mt-3 max-w-md text-lg leading-snug text-white/90 lg:text-xl">Own one of them? Claim your page and give WCCG listeners a reason to walk in.</p>
+        <Link href="/places/claim" className={RED}>Claim your page</Link>
+      </div>
+    </header>
   );
 }

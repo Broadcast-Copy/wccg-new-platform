@@ -139,6 +139,7 @@ export const vendorNav: RoleNavItem[] = [
 
   // Storefront — set up shop and list what you sell.
   { href: "/vendors/hub", label: "Vendor Hub", icon: Store, section: "Storefront" },
+  { href: "/my/business", label: "My Business Page", icon: MapPin, section: "Storefront" },
   { href: "/my/vendor/storefront", label: "Storefront Manager", icon: Store, section: "Storefront" },
   { href: "/my/vendor/products", label: "Products", icon: Package, section: "Storefront" },
 
@@ -179,6 +180,7 @@ export const adminOperationsNav: RoleNavItem[] = [
   { href: "/my/admin", label: "Admin Dashboard", icon: Shield },
   { href: "/my/admin/cms", label: "Web Editor / CMS", icon: Globe },
   { href: "/my/directory", label: "Listings", icon: Store },
+  { href: "/my/admin/business-pages", label: "Business Pages", icon: UserCheck },
   { href: "/my/admin/users", label: "User Management", icon: Users },
   { href: "/my/admin/access-requests", label: "Access Requests", icon: UserCheck },
   { href: "/my/admin/fees", label: "Platform Fees", icon: DollarSign },

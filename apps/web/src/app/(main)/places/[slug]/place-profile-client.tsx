@@ -19,26 +19,19 @@
  * identities are fetched with a second query and joined in JS.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  ArrowLeft,
-  MapPin,
-  Phone,
-  Mail,
-  Globe,
-  BookOpen,
-  Star,
-  MapPinCheckInside,
-  Loader2,
-  Pencil,
-  Trash2,
-  Check,
-} from "lucide-react";
+import { Check, Loader2, MapPin, MapPinCheckInside, Pencil, Phone, Star, Trash2, UtensilsCrossed } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
+import { HEAD, MUTED, Night, PAD, RED, SHADE, Shot, Stamp, WHITE, WORDS } from "@/components/places/flash";
+import { PlacesMap } from "@/components/places/places-map";
+import { RewardShot } from "@/components/places/reward-shot";
+import { Ticket } from "@/components/places/ticket";
+import { useRewards, type Reward } from "@/components/places/use-rewards";
+import { DAYS, dayText, openText, stationNow, type Hours } from "@/lib/hours";
+import { realLink, realPhoto } from "@/lib/places";
 
 interface Place {
   id: string;
@@ -56,6 +49,9 @@ interface Place {
   imageUrl: string | null;
   lat: number | null;
   lng: number | null;
+  hours: Hours | null;
+  menuUrl: string | null;
+  claimed: boolean;
 }
 
 /** Shape of the columns we read from `directory_listings`. */
@@ -75,6 +71,9 @@ interface DirectoryRow {
   image_url: string | null;
   lat: number | null;
   lng: number | null;
+  hours: Hours | null;
+  menu_url: string | null;
+  owner_id: string | null;
 }
 
 function mapRow(row: DirectoryRow): Place {
@@ -90,10 +89,13 @@ function mapRow(row: DirectoryRow): Place {
     zipCode: row.zip_code,
     phone: row.phone,
     email: row.email,
-    website: row.website,
-    imageUrl: row.image_url,
+    website: realLink(row.website),
+    imageUrl: realPhoto(row.image_url),
     lat: row.lat,
     lng: row.lng,
+    hours: row.hours,
+    menuUrl: realLink(row.menu_url),
+    claimed: row.owner_id !== null,
   };
 }
 
@@ -180,8 +182,6 @@ export default function PlaceProfileClient() {
   // Lazy init: start in the loading state only when there is a slug to fetch.
   const [loading, setLoading] = useState(() => slug !== "");
   const [error, setError] = useState<string | null>(null);
-  const mapDivRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<unknown>(null);
 
   // Auth: who (if anyone) is signed in. Drives review authoring + check-in.
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -209,7 +209,7 @@ export default function PlaceProfileClient() {
       const { data, error: queryError } = await supabase
         .from("directory_listings")
         .select(
-          "id, slug, name, category, description, address, city, state, zip_code, phone, email, website, image_url, lat, lng",
+          "id, slug, name, category, description, address, city, state, zip_code, phone, email, website, image_url, lat, lng, hours, menu_url, owner_id",
         )
         .eq("slug", slug)
         .eq("status", "ACTIVE")
@@ -336,63 +336,10 @@ export default function PlaceProfileClient() {
     };
   }, [placeId, currentUserId]);
 
-  // Lazy-load MapLibre GL from CDN and drop a marker once we have coordinates.
-  useEffect(() => {
-    if (typeof window === "undefined" || !mapDivRef.current) return;
-    if (!place || place.lat == null || place.lng == null) return;
-    const lat = place.lat;
-    const lng = place.lng;
-    let cancelled = false;
-
-    (async () => {
-      if (!document.getElementById("maplibre-css")) {
-        const link = document.createElement("link");
-        link.id = "maplibre-css";
-        link.rel = "stylesheet";
-        link.href = "https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.css";
-        document.head.appendChild(link);
-      }
-      // @ts-expect-error — global injection via CDN
-      if (!window.maplibregl) {
-        await new Promise<void>((res, rej) => {
-          const s = document.createElement("script");
-          s.src = "https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.js";
-          s.onload = () => res();
-          s.onerror = () => rej(new Error("maplibre load failed"));
-          document.head.appendChild(s);
-        });
-      }
-      if (cancelled || !mapDivRef.current) return;
-      // @ts-expect-error — CDN global
-      const ml = window.maplibregl;
-      const map = new ml.Map({
-        container: mapDivRef.current,
-        style: {
-          version: 8,
-          sources: {
-            osm: {
-              type: "raster",
-              tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-              tileSize: 256,
-              attribution: "© OpenStreetMap contributors",
-            },
-          },
-          layers: [{ id: "osm", type: "raster", source: "osm" }],
-        },
-        center: [lng, lat],
-        zoom: 14,
-      });
-      new ml.Marker({ color: "#dc2626" }).setLngLat([lng, lat]).addTo(map);
-      mapRef.current = map;
-    })();
-
-    return () => {
-      cancelled = true;
-      // @ts-expect-error — runtime ref
-      mapRef.current?.remove?.();
-      mapRef.current = null;
-    };
-  }, [place]);
+  const pins = useMemo(
+    () => (place?.lat != null && place.lng != null ? [{ lat: place.lat, lng: place.lng, name: place.name }] : null),
+    [place],
+  );
 
   // Derived review stats (client-side average + the signed-in user's own review).
   const ratingCount = reviews.length;
@@ -445,200 +392,165 @@ export default function PlaceProfileClient() {
   }
 
   // While the slug resolves from the URL (static-export hydration) or the listing
-  // loads, show the spinner — never a premature "Place not found".
-  if (loading || !slug) {
-    return <div className="py-8 text-sm text-muted-foreground">Loading…</div>;
-  }
-
-  if (error && !place) {
+  // loads, say so — never a premature "We couldn't find that place".
+  if (loading || !slug || !place) {
     return (
-      <div className="space-y-4 py-8">
-        <p className="text-sm text-red-500">{error}</p>
-        <Link href="/places" className="text-sm text-muted-foreground hover:text-foreground">
-          ← Back to places
-        </Link>
-      </div>
+      <Night className="min-h-[70vh]">
+        <div className={`${PAD} space-y-5 pt-14 text-lg`}>
+          {loading || !slug ? (
+            <p className="text-white/75">Loading…</p>
+          ) : (
+            <>
+              <h1 className={`${HEAD} text-[2.75rem]`}>{error ? "This page didn't load" : "We couldn't find that place"}</h1>
+              <p>{error ? "Check your connection and reload the page." : "It may have been taken out of the directory."}</p>
+              <Link href="/places" className={WHITE}>See every place</Link>
+            </>
+          )}
+        </div>
+      </Night>
     );
   }
 
-  if (!place) {
-    return (
-      <div className="space-y-4 py-8">
-        <h1 className="text-2xl font-bold text-foreground">Place not found</h1>
-        <p className="text-sm text-muted-foreground">
-          We couldn&apos;t find a listing for “{slug}”. It may have been removed.
-        </p>
-        <Link href="/places" className="text-sm text-muted-foreground hover:text-foreground">
-          ← Back to places
-        </Link>
-      </div>
-    );
-  }
-
-  const wikiHref = `/wiki/${slug}`;
   const locality = formatLocality(place);
-  const hasCoords = place.lat != null && place.lng != null;
-  const websiteHref = place.website
-    ? /^https?:\/\//i.test(place.website)
-      ? place.website
-      : `https://${place.website}`
-    : null;
+  const address = [place.address, locality].filter(Boolean).join(", ");
+  // The longest word sets the size, so a name like Barbershop never breaks.
+  const longest = Math.max(...place.name.split(/\s+/).map((w) => w.length), 1);
+  const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([place.name, address].filter(Boolean).join(", "))}`;
+  const open = openText(place.hours);
+  const today = stationNow().day;
 
   return (
-    <article className="space-y-8">
-      <Link
-        href="/places"
-        className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" /> All places
-      </Link>
-
-      <header className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-          {place.category && <span>{place.category}</span>}
+    <Night>
+      <header className="relative">
+        <div className={`relative flex flex-col justify-end overflow-hidden ${place.imageUrl ? "h-[30rem] lg:h-[min(47.5rem,80vh)]" : "pt-10 lg:pt-20"}`}>
+          {place.imageUrl && <Shot src={place.imageUrl} eager shade={SHADE} />}
+          <div className={place.imageUrl ? `${WORDS} lg:!px-14` : PAD}>
+            {open && <p className="mb-3 lg:mb-5"><Stamp className="text-[1.0625rem] lg:text-[1.375rem]">{open}</Stamp></p>}
+            <h1
+              className={`${HEAD} text-[length:min(3.25rem,var(--phone))] [overflow-wrap:anywhere] lg:max-w-[calc(100%-29.5rem)] lg:text-[length:var(--desk)]`}
+              style={{ "--phone": `${Math.min(14, 150 / longest)}vw`, "--desk": `${Math.min(6.5, 60 / longest)}rem` } as React.CSSProperties}
+            >
+              {place.name}
+            </h1>
+            <p className="mt-2 text-lg text-white/80">{[place.category, place.city].filter(Boolean).join(" in ")}</p>
+          </div>
         </div>
-        <h1 className="text-3xl font-black tracking-tight text-foreground md:text-5xl">
-          {place.name}
-        </h1>
-        {place.description && (
-          <p className="max-w-3xl text-base text-muted-foreground">{place.description}</p>
-        )}
-        <div className="flex flex-wrap items-center gap-4 text-sm">
-          {(place.address || locality) && (
-            <span className="inline-flex items-center gap-1 text-muted-foreground">
-              <MapPin className="h-3.5 w-3.5" />
-              {[place.address, locality].filter(Boolean).join(", ")}
-            </span>
-          )}
+        <div className="flex gap-2 px-5 pt-3 lg:absolute lg:bottom-5 lg:right-24 lg:z-20 lg:p-0 [&>a]:flex-auto [&>a]:px-3 lg:[&>a]:px-6">
+          {place.phone && <a href={`tel:${place.phone}`} className={WHITE}><Phone className="hidden h-5 w-5 lg:block" /> Call</a>}
+          {place.address && <a href={directions} target="_blank" rel="noopener noreferrer" className={WHITE}><MapPin className="hidden h-5 w-5 lg:block" /> Directions</a>}
+          {place.menuUrl && <a href={place.menuUrl} target="_blank" rel="noopener noreferrer" className={WHITE}><UtensilsCrossed className="hidden h-5 w-5 lg:block" /> Menu</a>}
         </div>
       </header>
 
-      {/* Hero image */}
-      {place.imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={place.imageUrl}
-          alt={place.name}
-          className="h-64 w-full rounded-2xl border border-border object-cover md:h-80"
-        />
-      )}
+      <div className={`${PAD} grid gap-x-16 gap-y-12 pt-10 lg:grid-cols-[minmax(0,1fr)_21rem]`}>
+        <div className="min-w-0 space-y-12">
+          {place.description && <p className="max-w-2xl text-xl leading-snug">{place.description}</p>}
+          <PlaceRewards placeId={place.id} />
 
-      {/* Contact details */}
-      {(place.phone || place.email || websiteHref) && (
-        <section className="grid gap-3 rounded-2xl border border-border bg-card p-6 sm:grid-cols-3">
-          {place.phone && (
-            <a
-              href={`tel:${place.phone}`}
-              className="inline-flex items-center gap-2 text-sm text-foreground hover:text-[#74ddc7]"
-            >
-              <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="truncate">{place.phone}</span>
-            </a>
+          {!place.claimed && (
+            <section className="relative -mx-5 flex h-[30rem] flex-col justify-end overflow-hidden lg:mx-0 lg:h-[26rem]">
+              <Shot src="/images/places/owner.webp" focus="max-lg:object-[72%_50%]" shade="bg-[linear-gradient(#0000_35%,#000e)] lg:bg-[linear-gradient(90deg,#000c,#0000_65%)]" />
+              <div className="relative p-5 lg:max-w-sm lg:p-8">
+                <h2 className={`${HEAD} text-[2.5rem]`}>Is this your place?</h2>
+                <p className="mb-5 mt-3 text-lg leading-snug text-white/90">Claim the page for free. Add your photos and hours, and pick what listeners can get with points.</p>
+                <Link href={`/places/claim?place=${encodeURIComponent(slug)}`} className={`${WHITE} w-full lg:w-auto`}>Claim this page</Link>
+              </div>
+            </section>
           )}
-          {place.email && (
-            <a
-              href={`mailto:${place.email}`}
-              className="inline-flex items-center gap-2 text-sm text-foreground hover:text-[#74ddc7]"
-            >
-              <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="truncate">{place.email}</span>
-            </a>
-          )}
-          {websiteHref && (
-            <a
-              href={websiteHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-sm text-foreground hover:text-[#74ddc7]"
-            >
-              <Globe className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="truncate">{place.website}</span>
-            </a>
-          )}
-        </section>
-      )}
 
-      {/* Location map */}
-      {hasCoords && (
-        <section className="space-y-2">
-          <h2 className="text-xl font-bold">Location</h2>
-          <div
-            ref={mapDivRef}
-            className="h-64 w-full overflow-hidden rounded-2xl border border-border bg-muted"
+          <ReviewsSection
+            placeId={place.id}
+            reviews={reviews}
+            loading={reviewsLoading}
+            error={reviewsError}
+            ratingAvg={ratingAvg}
+            ratingCount={ratingCount}
+            currentUser={currentUser}
+            myReview={myReview}
+            onChanged={reloadReviews}
           />
-        </section>
-      )}
-
-      {/* Check-in */}
-      <section className="rounded-2xl border border-border bg-gradient-to-br from-[#0c1f12] to-[#0a1a14] p-6 text-white">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-bold">Check in here</h2>
-            <p className="mt-1 text-sm text-white/70">
-              {checkinCount == null
-                ? "Let people know you visited this spot."
-                : `${checkinCount} ${checkinCount === 1 ? "person has" : "people have"} checked in.`}
-            </p>
-            {checkinError && <p className="mt-2 text-sm text-red-300">{checkinError}</p>}
-          </div>
-          {currentUser ? (
-            hasCheckedIn ? (
-              <span className="inline-flex items-center gap-2 rounded-full bg-[#74ddc7] px-6 py-2.5 text-sm font-bold text-[#0a0a0f]">
-                <Check className="h-4 w-4" /> Checked in
-              </span>
-            ) : (
-              <Button
-                size="lg"
-                onClick={handleCheckIn}
-                disabled={checkinBusy}
-                className="rounded-full bg-white px-6 font-bold text-black hover:bg-white/90 disabled:opacity-60"
-              >
-                {checkinBusy ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Checking in…
-                  </>
-                ) : (
-                  <>
-                    <MapPinCheckInside className="mr-2 h-4 w-4" /> Check in
-                  </>
-                )}
-              </Button>
-            )
-          ) : (
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-sm font-bold text-black hover:bg-white/90"
-            >
-              Sign in to check in
-            </Link>
-          )}
         </div>
-      </section>
 
-      {/* Reviews */}
-      <ReviewsSection
-        placeId={place.id}
-        reviews={reviews}
-        loading={reviewsLoading}
-        error={reviewsError}
-        ratingAvg={ratingAvg}
-        ratingCount={ratingCount}
-        currentUser={currentUser}
-        myReview={myReview}
-        onChanged={reloadReviews}
-      />
+        <aside className="space-y-10 text-lg">
+          <section>
+            <h2 className={`${HEAD} text-[1.875rem]`}>Hours</h2>
+            {place.hours ? (
+              <dl className="mt-4">
+                {DAYS.map((_, i) => (today + i) % 7).map((d, i) => (
+                  <div key={d} className={`flex justify-between gap-4 border-b border-white/15 py-2.5 ${i ? "text-white/75" : "font-bold"}`}>
+                    <dt>{i ? DAYS[d] : "Today"}</dt>
+                    <dd>{dayText(place.hours?.[d] ?? null)}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="mt-3 text-white/75">Not listed yet. Call before you go.</p>
+            )}
+          </section>
 
-      {/* Wiki link */}
-      <section>
-        <Link
-          href={wikiHref}
-          className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold text-foreground hover:border-input"
-        >
-          <BookOpen className="h-4 w-4 text-[#74ddc7]" />
-          Read the {place.name} wiki entry →
-        </Link>
-      </section>
-    </article>
+          {(address || place.phone || place.website || place.email) && (
+            <address className="space-y-2 not-italic text-white/80">
+              {address && <p>{address}</p>}
+              {place.phone && <p>{place.phone}</p>}
+              {place.website && (
+                <a href={place.website} target="_blank" rel="noopener noreferrer" className="block break-words underline underline-offset-4">{new URL(place.website).hostname.replace(/^www\./, "")}</a>
+              )}
+              {place.email && <a href={`mailto:${place.email}`} className="block break-words underline underline-offset-4">{place.email}</a>}
+            </address>
+          )}
+          {pins && <PlacesMap pins={pins} className="h-64" />}
+
+          <section className="space-y-4">
+            <p className="text-white/80">
+              {checkinCount ? `${checkinCount} ${checkinCount === 1 ? "person has" : "people have"} checked in here.` : "Here now? Check in."}
+            </p>
+            {checkinError && <p role="alert" className="font-bold">{checkinError}</p>}
+            {!currentUser ? (
+              <Link href={`/login?next=${encodeURIComponent(pathname ?? "/places")}`} className={`${MUTED} w-full`}>Sign in to check in</Link>
+            ) : hasCheckedIn ? (
+              <p className="flex items-center gap-2 font-bold"><Check className="h-5 w-5" /> You checked in</p>
+            ) : (
+              <button type="button" onClick={handleCheckIn} disabled={checkinBusy} className={`${MUTED} w-full`}>
+                {checkinBusy ? <Loader2 className="h-5 w-5 animate-spin" /> : <MapPinCheckInside className="h-5 w-5" />} Check in
+              </button>
+            )}
+          </section>
+          <p><Link href={`/wiki/${slug}`} className="underline underline-offset-4">Read the {place.name} wiki entry</Link></p>
+        </aside>
+      </div>
+    </Night>
+  );
+}
+
+/** What points get you here. Renders nothing until this business has a live reward. */
+function PlaceRewards({ placeId }: { placeId: string }) {
+  const standing = useRewards(placeId);
+  const { rewards, balance, open } = standing;
+  const [ticket, setTicket] = useState<{ reward?: Reward } | null>(null);
+  if (rewards.length === 0 && !open && !ticket) return null;
+  return (
+    <section id="rewards" className="scroll-mt-24">
+      {ticket && <Ticket reward={ticket.reward} standing={standing} onClose={() => setTicket(null)} />}
+      {open && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-5 py-4 text-black">
+          <p className="text-lg font-bold">Your code for {open.title} is open.</p>
+          <button type="button" className={`${RED} h-12`} onClick={() => setTicket({})}>Show my code</button>
+        </div>
+      )}
+      {rewards.length > 0 && (
+        <>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h2 className={`${HEAD} text-[1.875rem] lg:text-[2.25rem]`}>Get it with points</h2>
+            {balance !== null && <p className="text-lg text-white/80">You have {balance.toLocaleString("en-US")}.</p>}
+          </div>
+          <div className="-mx-5 mt-4 grid gap-1.5 sm:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] lg:mx-0">
+            {rewards.map((r) => (
+              <RewardShot key={r.id} reward={r} standing={standing} named={false} onOpen={() => setTicket({ reward: r })} className="h-[28rem]" />
+            ))}
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -665,7 +577,7 @@ function StarRating({
         const filled = star <= Math.round(value);
         const StarIcon = (
           <Star
-            className={`${dim} ${filled ? "fill-[#fbbf24] text-[#fbbf24]" : "fill-transparent text-muted-foreground/40"}`}
+            className={`${dim} ${filled ? "fill-[#ff8a1f] text-[#ff8a1f]" : "fill-transparent text-muted-foreground/40"}`}
           />
         );
         if (!interactive) return <span key={star}>{StarIcon}</span>;
@@ -723,13 +635,13 @@ function ReviewsSection({
     <section className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold">Reviews</h2>
+          <h2 className={`${HEAD} text-[1.875rem] lg:text-[2.25rem]`}>Reviews</h2>
           {ratingCount > 0 ? (
             <div className="mt-1 flex items-center gap-2">
               <StarRating value={ratingAvg} />
               <span className="text-sm font-bold text-foreground">{ratingAvg.toFixed(1)}</span>
               <span className="text-sm text-muted-foreground">
-                · {ratingCount} {ratingCount === 1 ? "review" : "reviews"}
+                from {ratingCount} {ratingCount === 1 ? "review" : "reviews"}
               </span>
             </div>
           ) : (
@@ -755,9 +667,9 @@ function ReviewsSection({
           />
         )
       ) : (
-        <div className="rounded-2xl border border-dashed border-border bg-card/40 px-6 py-5 text-center">
-          <p className="text-sm text-muted-foreground">
-            <Link href="/login" className="font-semibold text-[#74ddc7] hover:underline">
+        <div>
+          <p className="text-lg text-white/80">
+            <Link href="/login" className="font-bold text-white underline underline-offset-4">
               Sign in
             </Link>{" "}
             to leave a review.
@@ -767,7 +679,7 @@ function ReviewsSection({
 
       {/* Error / loading / list */}
       {error ? (
-        <p className="text-sm text-red-500">{error}</p>
+        <p role="alert" className="text-white/80">The reviews didn&apos;t load. Reload the page to try again.</p>
       ) : loading ? (
         <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading reviews…
@@ -804,7 +716,7 @@ function ReviewAvatar({ author }: { author: PublicProfile | null }) {
     );
   }
   return (
-    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#7401df]/30 to-[#74ddc7]/20 text-xs font-bold text-[#74ddc7]">
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-sm font-bold">
       {initials(name)}
     </div>
   );
@@ -812,7 +724,7 @@ function ReviewAvatar({ author }: { author: PublicProfile | null }) {
 
 function ReviewCard({ review }: { review: ReviewWithAuthor }) {
   return (
-    <article className="rounded-2xl border border-border bg-card p-4">
+    <article className="border-b border-white/15 py-4">
       <div className="flex items-start gap-3">
         <ReviewAvatar author={review.author} />
         <div className="min-w-0 flex-1">
@@ -866,10 +778,10 @@ function OwnReviewCard({
   }
 
   return (
-    <article className="rounded-2xl border border-[#74ddc7]/40 bg-[#74ddc7]/5 p-4">
+    <article className="border-b border-white/15 py-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[#74ddc7]">
+          <p className="font-bold">
             Your review
           </p>
           <div className="mt-1">
@@ -878,7 +790,7 @@ function OwnReviewCard({
           {review.body && (
             <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90">{review.body}</p>
           )}
-          {err && <p className="mt-2 text-xs text-red-500">{err}</p>}
+          {err && <p className="mt-2 text-xs text-[#ff8a8f]">{err}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <button
@@ -886,7 +798,7 @@ function OwnReviewCard({
             onClick={onEdit}
             title="Edit"
             aria-label="Edit your review"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.08] hover:text-foreground"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.08] hover:text-foreground"
           >
             <Pencil className="h-4 w-4" />
           </button>
@@ -896,7 +808,7 @@ function OwnReviewCard({
             disabled={deleting}
             title="Delete"
             aria-label="Delete your review"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-red-400/70 transition-colors hover:bg-red-500/10 hover:text-red-400 disabled:opacity-50"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/15 hover:text-white disabled:opacity-50"
           >
             {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
           </button>
@@ -951,8 +863,8 @@ function ReviewForm({
   }
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-4">
-      <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+    <div className="rounded-2xl bg-white/8 p-5">
+      <p className="font-bold">
         {existing ? "Edit your review" : "Add your review"}
       </p>
       <div className="mt-3 space-y-3">
@@ -965,15 +877,15 @@ function ReviewForm({
           onChange={(e) => setBody(e.target.value)}
           placeholder="Share a few words (optional)"
           rows={3}
-          className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-[#74ddc7]/50"
+          className="w-full resize-y rounded-xl bg-white/12 px-4 py-3 text-base placeholder:text-white/60 focus-visible:outline-3 focus-visible:outline-white"
         />
-        {err && <p className="text-xs text-red-500">{err}</p>}
+        {err && <p className="text-xs text-[#ff8a8f]">{err}</p>}
         <div className="flex items-center gap-2">
-          <Button
+          <button
             type="button"
             onClick={save}
             disabled={busy}
-            className="rounded-full bg-[#74ddc7] font-bold text-[#0a0a0f] hover:bg-[#74ddc7]/90 disabled:opacity-60"
+            className={`${WHITE} h-12 text-base`}
           >
             {busy ? (
               <>
@@ -984,17 +896,16 @@ function ReviewForm({
             ) : (
               "Post review"
             )}
-          </Button>
+          </button>
           {onCancel && (
-            <Button
+            <button
               type="button"
-              variant="ghost"
               onClick={onCancel}
               disabled={busy}
-              className="rounded-full"
+              className={`${MUTED} h-12 text-base`}
             >
               Cancel
-            </Button>
+            </button>
           )}
         </div>
       </div>

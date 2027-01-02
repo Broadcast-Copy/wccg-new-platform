@@ -1,0 +1,42 @@
+/* The unearned part of a photo stays dark until the points arrive. */
+.dark {
+  filter: grayscale(1) brightness(0.3);
+}
+.lit {
+  clip-path: inset(0 calc(100% - var(--lit)) 0 0);
+  animation: develop 1.1s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.edge {
+  left: var(--lit);
+  box-shadow: 0 0 18px 4px #fff;
+  animation: sweep 1.1s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.flash {
+  opacity: 0;
+  animation: flash 0.9s ease-out;
+}
+.stamp {
+  color: #ff8a1f;
+  text-shadow: 0 0 3px #ff5a00, 0 0 12px #ff5a0099, 0 1px 8px #000;
+  letter-spacing: 1px;
+  word-spacing: 0.55em;
+  white-space: nowrap;
+}
+/* One reward fills the screen between the site's header and its bottom bar. */
+.feed {
+  height: calc(100svh - 6.1875rem - 3.5rem - env(safe-area-inset-bottom, 0px));
+  min-height: 27rem;
+}
+@keyframes develop {
+  from { clip-path: inset(0 100% 0 0); }
+}
+@keyframes sweep {
+  from { left: 0; }
+}
+@keyframes flash {
+  0%, 12% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lit, .edge, .flash { animation: none; }
+}

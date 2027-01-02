@@ -28,6 +28,8 @@ const sections = [
       { label: "Events & Tickets", href: "/events" },
       { label: "Contests", href: "/contests" },
       { label: "Community Directory", href: "/community" },
+      { label: "Local Businesses", href: "/places" },
+      { label: "Claim Your Business Page", href: "/places/claim" },
       { label: "Marketplace", href: "/marketplace" },
       { label: "mY1045 Perks", href: "/rewards" },
     ],
