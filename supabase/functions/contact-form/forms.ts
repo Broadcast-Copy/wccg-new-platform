@@ -1,5 +1,6 @@
-// The four tabs of the site's contact page. Field names must match the `name`
-// of each input in apps/web/src/app/(main)/contact/page.tsx (a test checks this).
+// The four tabs of the site's contact page, plus the form on
+// /creators/upload-music. Field names must match the `name` of each input in
+// that form's page (a test checks this).
 // A label ending in * is required.
 
 interface FormSpec {
@@ -25,6 +26,15 @@ export const FORMS = {
       "artist-name": "Artist*", "legal-name": "Legal name*", "contact-email": "Email*", phone: "Phone*",
       city: "City*", state: "State*", "social-links": "Links", "song-title": "Song*", genre: "Genre*",
       version: "Version", "song-desc": "Description", "music-link": "Music file*",
+    },
+  },
+  "upload-music": {
+    title: "Music submission",
+    who: "artist-name",
+    email: "contact-email",
+    fields: {
+      "artist-name": "Artist*", "contact-email": "Email*", phone: "Phone", "song-title": "Song*", genre: "Genre*",
+      "music-link": "Music file*", "song-desc": "Description",
     },
   },
   advertiser: {

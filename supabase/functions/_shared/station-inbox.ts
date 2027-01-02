@@ -24,6 +24,24 @@ export interface Lead {
   notes: string;
 }
 
+/** A row of public.music_submissions (migration 125). */
+export interface Song {
+  id: string;
+  source: "contact" | "upload-music";
+  artist_name: string;
+  legal_name: string | null;
+  email: string;
+  phone: string | null;
+  city: string | null;
+  state: string | null;
+  links: string | null;
+  song_title: string;
+  genre: string | null;
+  version: string | null;
+  music_link: string;
+  notes: string | null;
+}
+
 export interface Email {
   key: string;
   subject: string;
@@ -118,6 +136,11 @@ export function createInbox(config: InboxConfig, fetchFn: Fetch) {
         status: "lead",
         notes: lead.notes,
       });
+    },
+
+    /** Adds the song to the list of everyone who has sent music. */
+    async saveSong(song: Song): Promise<void> {
+      await insert("music_submissions", song);
     },
 
     async sendEmail(email: Email): Promise<void> {

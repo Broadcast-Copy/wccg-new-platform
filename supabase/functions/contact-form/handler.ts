@@ -35,7 +35,7 @@ export function createContactHandler(config: InboxConfig, fetchFn: Fetch) {
       inbox.sendEmail({
         key: `contact-form-${id}`,
         subject: `${sub.title}: ${sub.who}`,
-        text: `${sub.text}\n\nSent from the contact form on the website. Reply to this email to answer.`,
+        text: `${sub.text}\n\nSent from the website. Reply to this email to answer.`,
         replyTo: sub.email,
       }),
     ];
@@ -50,6 +50,26 @@ export function createContactHandler(config: InboxConfig, fetchFn: Fetch) {
         contact_email: sub.email,
         status: "lead",
         notes: `Source: website contact form\n${sub.text}`,
+      }));
+    }
+
+    if (sub.form === "music" || sub.form === "upload-music") {
+      const v = sub.values;
+      deliveries.push(inbox.saveSong({
+        id,
+        source: sub.form === "music" ? "contact" : "upload-music",
+        artist_name: v["artist-name"],
+        legal_name: v["legal-name"] ?? null,
+        email: sub.email,
+        phone: v.phone ?? null,
+        city: v.city ?? null,
+        state: v.state ?? null,
+        links: v["social-links"] ?? null,
+        song_title: v["song-title"],
+        genre: v.genre ?? null,
+        version: v.version ?? null,
+        music_link: v["music-link"],
+        notes: v["song-desc"] ?? null,
       }));
     }
 
