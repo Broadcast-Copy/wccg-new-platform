@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CommunityEvents } from "@/components/events/community-events";
 import { EventCard } from "@/components/events/event-card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { CalendarDays, Plus, MapPin, Ticket } from "lucide-react";
+import { CalendarDays, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 interface EventItem {
@@ -31,7 +32,6 @@ interface EventRow {
 
 export default function EventsPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -39,7 +39,6 @@ export default function EventsPage() {
 
     async function fetchEvents() {
       try {
-        setLoading(true);
         const supabase = createClient();
         // RLS only exposes PUBLISHED events to anon visitors; filter explicitly
         // so creators don't see their own drafts mixed into the public list.
@@ -49,12 +48,13 @@ export default function EventsPage() {
             "id, title, description, start_date, venue, image_url, banner_url, is_free",
           )
           .eq("status", "PUBLISHED")
+          .gte("end_date", new Date().toISOString())
           .order("start_date", { ascending: true });
 
         if (cancelled) return;
 
         if (queryError) {
-          setError("Failed to load events. Please try again later.");
+          setError("WCCG's own events can't load right now.");
           setEvents([]);
           return;
         }
@@ -74,11 +74,9 @@ export default function EventsPage() {
         setEvents(mapped);
       } catch {
         if (!cancelled) {
-          setError("Failed to load events. Please try again later.");
+          setError("WCCG's own events can't load right now.");
           setEvents([]);
         }
-      } finally {
-        if (!cancelled) setLoading(false);
       }
     }
 
@@ -101,59 +99,31 @@ export default function EventsPage() {
               <CalendarDays className="h-8 w-8 text-white" />
             </div>
             <div className="flex-1">
-              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mb-2">Events &amp; Experiences</h1>
-              <p className="text-base text-white/60 max-w-2xl">Discover upcoming events, concerts, and community experiences in Fayetteville. Attend events to earn mY1045 points.</p>
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mb-2">Local events</h1>
+              <p className="text-base text-white/60 max-w-2xl">Shows, games, comedy, art and family fun around Fayetteville and Cumberland County.</p>
             </div>
             <Button asChild className="rounded-full gap-2 bg-orange-500 hover:bg-orange-600 text-white shadow-lg shadow-orange-500/20">
               <Link href="/events/create"><Plus className="h-4 w-4" />Create Event</Link>
             </Button>
           </div>
-          <div className="mt-8 grid grid-cols-3 gap-4">
-            <div className="rounded-xl bg-black/20 backdrop-blur-sm border border-white/10 px-4 py-3">
-              <div className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-orange-400" /><span className="text-sm font-medium text-white/70">Upcoming</span></div>
-              <p className="mt-1 text-2xl font-bold text-white">{events.length}</p>
-            </div>
-            <div className="rounded-xl bg-black/20 backdrop-blur-sm border border-white/10 px-4 py-3">
-              <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-teal-400" /><span className="text-sm font-medium text-white/70">Location</span></div>
-              <p className="mt-1 text-2xl font-bold text-white">Fayetteville</p>
-            </div>
-            <div className="rounded-xl bg-black/20 backdrop-blur-sm border border-white/10 px-4 py-3">
-              <div className="flex items-center gap-2"><Ticket className="h-4 w-4 text-amber-400" /><span className="text-sm font-medium text-white/70">Perks</span></div>
-              <p className="mt-1 text-2xl font-bold text-white">Earn Pts</p>
-            </div>
-          </div>
         </div>
       </div>
 
-      {loading ? (
-        <div className="flex flex-col h-48 items-center justify-center rounded-2xl border border-dashed border-border/50 bg-muted/20">
-          <CalendarDays className="h-8 w-8 text-muted-foreground/40 mb-3 animate-pulse" />
-          <p className="text-sm font-medium text-muted-foreground">Loading events...</p>
-        </div>
-      ) : error ? (
-        <div className="flex flex-col h-48 items-center justify-center rounded-2xl border border-dashed border-border/50 bg-muted/20">
-          <CalendarDays className="h-8 w-8 text-muted-foreground/40 mb-3" />
-          <p className="text-sm font-medium text-muted-foreground">{error}</p>
-          <p className="text-xs text-muted-foreground/60 mt-1">Something went wrong while loading events</p>
-        </div>
-      ) : events.length > 0 ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {events.map((event) => (
-            <EventCard key={event.id} eventId={event.id} title={event.title} description={event.description}
-              date={new Date(event.startDate).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
-              venue={event.venue} ticketPrice={event.isFree ? "Free" : "Ticketed"} />
-          ))}
-        </div>
-      ) : (
-        <div className="flex flex-col h-48 items-center justify-center rounded-2xl border border-dashed border-border/50 bg-muted/20">
-          <CalendarDays className="h-8 w-8 text-muted-foreground/40 mb-3" />
-          <p className="text-sm font-medium text-muted-foreground">No upcoming events at the moment.</p>
-          <p className="text-xs text-muted-foreground/60 mt-1">Check back soon for new events and experiences</p>
-          <Button asChild variant="outline" size="sm" className="mt-4 rounded-full">
-            <Link href="/events/create"><Plus className="mr-1 h-3 w-3" />Create an Event</Link>
-          </Button>
-        </div>
+      {events.length > 0 && (
+        <section>
+          <h2 className="mb-4 text-xl font-bold text-foreground">From WCCG</h2>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {events.map((event) => (
+              <EventCard key={event.id} eventId={event.id} title={event.title} description={event.description}
+                date={new Date(event.startDate).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                venue={event.venue} ticketPrice={event.isFree ? "Free" : "Ticketed"} />
+            ))}
+          </div>
+        </section>
       )}
+      {error && <p role="status" className="text-sm text-muted-foreground">{error}</p>}
+
+      <CommunityEvents />
     </div>
   );
 }
